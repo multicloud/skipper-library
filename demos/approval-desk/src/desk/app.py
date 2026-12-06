@@ -2,6 +2,7 @@
 import contextlib
 import hmac
 import os
+import secrets
 from urllib.parse import parse_qs
 
 from fastapi import FastAPI, HTTPException, Request
@@ -11,10 +12,31 @@ from mcp.server.transport_security import TransportSecuritySettings
 
 from .store import Store
 
-COOKIE = "desk_token"
+COOKIE = "desk_approver"
 
 
-def create_app(token: str | None = None) -> FastAPI:
+def _same(a: str, b: str) -> bool:
+  # Bytes, so a non-ASCII header value is a mismatch and not a TypeError.
+  return hmac.compare_digest(a.encode(), b.encode())
+
+
+def _credential(name: str, supplied: str | None) -> str:
+  """Return the token from the environment, or generate one and print it (the only place a value is printed)."""
+  if supplied and supplied.strip():
+    return supplied
+  value = secrets.token_urlsafe(32)
+  print(f"desk: generated {name}={value} (set it as a stored secret to keep it across restarts)",
+        flush=True)
+  return value
+
+
+def create_app(agent_token: str | None = None, approver_token: str | None = None) -> FastAPI:
+  """Two credentials. The agent token is valid only on /mcp (Bearer). The approver token is valid
+  only on the human routes (cookie set by POST /login). An unset or empty token is generated."""
+  agent_token = _credential("DESK_AGENT_TOKEN", agent_token)
+  approver_token = _credential("DESK_APPROVER_TOKEN", approver_token)
+  if _same(agent_token, approver_token):
+    raise ValueError("DESK_AGENT_TOKEN and DESK_APPROVER_TOKEN must differ")
   store = Store()
 
   mcp = FastMCP(
@@ -56,27 +78,39 @@ def create_app(token: str | None = None) -> FastAPI:
   app.state.store = store
   app.state.mcp = mcp
 
+  def is_https(request: Request) -> bool:
+    fwd = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
+    return fwd == "https" or request.url.scheme == "https"
+
   @app.middleware("http")
   async def guard(request: Request, call_next):
     path = request.url.path
-    if path == "/healthz" or not token:
+    if path == "/healthz" or (path == "/login" and request.method == "POST"):
       return await call_next(request)
-    if path.startswith("/mcp"):
+    if path == "/mcp" or path.startswith("/mcp/"):
       auth = request.headers.get("authorization", "")
-      if not (auth.startswith("Bearer ") and hmac.compare_digest(auth[7:], token)):
+      if not (auth.startswith("Bearer ") and _same(auth[7:], agent_token)):
         return JSONResponse({"error": "unauthorized"}, status_code=401,
                             headers={"WWW-Authenticate": "Bearer"})
       return await call_next(request)
-    supplied = request.query_params.get("token")
-    if supplied is not None and hmac.compare_digest(supplied, token):
-      resp = RedirectResponse(request.url.path, status_code=303)
-      resp.set_cookie(COOKIE, token, httponly=True, samesite="strict",
-                      secure=request.headers.get("x-forwarded-proto") == "https"
-                      or request.url.scheme == "https")
-      return resp
-    if not hmac.compare_digest(request.cookies.get(COOKIE, ""), token):
-      return HTMLResponse("<h1>401</h1><p>Open this desk with ?token=...</p>", status_code=401)
+    # Human routes: only the approver cookie counts. The agent token and ?token= are never read here.
+    if not _same(request.cookies.get(COOKIE, ""), approver_token):
+      if path == "/" and request.method == "GET":
+        return HTMLResponse(LOGIN.replace("{{ERROR}}", ""), status_code=401)
+      return JSONResponse({"error": "unauthorized"}, status_code=401)
     return await call_next(request)
+
+  @app.post("/login")
+  async def login(request: Request):
+    body = parse_qs((await request.body()).decode(errors="replace"))
+    supplied = (body.get("token") or [""])[0]
+    if not _same(supplied, approver_token):
+      return HTMLResponse(LOGIN.replace("{{ERROR}}", "<p class=\"err\">Wrong token.</p>"),
+                          status_code=401)
+    resp = RedirectResponse("/", status_code=303)
+    resp.set_cookie(COOKIE, approver_token, httponly=True, samesite="strict",
+                    secure=is_https(request), path="/")
+    return resp
 
   @app.get("/healthz")
   def healthz():
@@ -99,10 +133,7 @@ def create_app(token: str | None = None) -> FastAPI:
 
   @app.get("/", response_class=HTMLResponse)
   def index():
-    banner = "" if token else (
-      '<div class="banner">open desk: anyone with this URL can approve '
-      "&mdash; set DESK_TOKEN</div>")
-    return PAGE.replace("{{BANNER}}", banner)
+    return PAGE
 
   # Everything not matched above (the /mcp path) goes to the MCP app.
   app.mount("/", mcp_app)
@@ -116,7 +147,6 @@ PAGE = """<!doctype html>
 <style>
 body{font-family:system-ui,sans-serif;margin:0;padding:12px;background:#f4f4f6;color:#111}
 h1{font-size:1.3rem;margin:.2rem 0 .8rem}
-.banner{background:#b00020;color:#fff;padding:10px;border-radius:8px;margin-bottom:12px;font-weight:600}
 .item{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px #0003}
 .item h2{font-size:1.1rem;margin:0 0 6px}
 .item pre{white-space:pre-wrap;word-break:break-word;margin:0 0 10px;font-family:inherit}
@@ -126,7 +156,6 @@ button{flex:1;font-size:1.25rem;padding:18px;border:0;border-radius:10px;color:#
 .done{opacity:.7}.tag{font-weight:700}
 .approved .tag{color:#1b7f3b}.denied .tag{color:#b00020}
 </style></head><body>
-{{BANNER}}
 <h1>Approval desk</h1>
 <div id="list">Loading...</div>
 <script>
@@ -146,9 +175,28 @@ function render(items){
          '<button class="no" onclick="decide(\\''+i.id+'\\',\\'denied\\')">Deny</button></div>'
         :'<div class="tag">'+esc(i.status)+'</div>')+'</div>'}).join('');
 }
-function load(){fetch('/api/approvals').then(function(r){return r.json()}).then(render).catch(function(){})}
+function load(){fetch('/api/approvals').then(function(r){if(r.status===401){location.reload();throw 0}return r.json()}).then(render).catch(function(){})}
 load();setInterval(load,3000);
 </script></body></html>
 """
 
-app = create_app(os.environ.get("DESK_TOKEN") or None)
+LOGIN = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Approval desk: sign in</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;padding:12px;background:#f4f4f6;color:#111}
+h1{font-size:1.3rem;margin:.2rem 0 .8rem}
+input,button{font-size:1.1rem;padding:14px;border-radius:10px;border:1px solid #888;width:100%;box-sizing:border-box;margin-bottom:10px}
+button{background:#1b7f3b;color:#fff;border:0;font-weight:700}
+.err{color:#b00020;font-weight:600}
+</style></head><body>
+<h1>Approval desk</h1>
+{{ERROR}}
+<form method="post" action="/login">
+<input type="password" name="token" placeholder="Approver token" autocomplete="current-password" autofocus required>
+<button type="submit">Sign in</button>
+</form></body></html>
+"""
+
+app = create_app(os.environ.get("DESK_AGENT_TOKEN"), os.environ.get("DESK_APPROVER_TOKEN"))

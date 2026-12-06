@@ -1,1 +1,1 @@
-See [AGENTS.md](AGENTS.md). Rule: ask the approval desk (`request_approval`, then `check_approval`) before any destructive action.
+See [AGENTS.md](AGENTS.md). Rule: ask the approval desk (`request_approval`, then `check_approval`) before any destructive action. Use the agent token (`DESK_AGENT_TOKEN`) as the Bearer token on `/mcp`. Never use or look for the approver token.

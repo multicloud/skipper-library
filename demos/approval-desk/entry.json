@@ -4,7 +4,8 @@
   "pitch": "Your coding agent asks you for approval before a risky action. You approve on your phone.",
   "compose": "compose.yaml",
   "services": ["desk"],
-  "secrets": ["DESK_TOKEN (optional)"],
+  "secrets": ["DESK_AGENT_TOKEN (optional)", "DESK_APPROVER_TOKEN (optional)"],
+  "ci_env": {"DESK_AGENT_TOKEN": "ci-agent-token", "DESK_APPROVER_TOKEN": "ci-approver-token"},
   "public_service": "desk",
   "port": 8000
 }

@@ -10,8 +10,13 @@
         "desk"
       ],
       "secrets": [
-        "DESK_TOKEN (optional)"
+        "DESK_AGENT_TOKEN (optional)",
+        "DESK_APPROVER_TOKEN (optional)"
       ],
+      "ci_env": {
+        "DESK_AGENT_TOKEN": "ci-agent-token",
+        "DESK_APPROVER_TOKEN": "ci-approver-token"
+      },
       "public_service": "desk",
       "port": 8000,
       "path": "demos/approval-desk"
