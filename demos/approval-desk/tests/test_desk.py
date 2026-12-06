@@ -155,44 +155,25 @@ def test_mcp_tools_flow(approver):
   assert texts[0]["id"] == made["id"]
 
 
-@pytest.mark.parametrize("agent,approver_", [(None, None), ("", ""), ("  ", None)])
-def test_unset_tokens_fail_closed_and_log_generated(agent, approver_, capsys):
-  with TestClient(create_app(agent, approver_)) as c:
-    out = capsys.readouterr().out.splitlines()
-    gen = [line for line in out if line.startswith("desk: generated ")]
-    assert len(gen) == 2
-    suffix = " (set it as a stored secret to keep it across restarts)"
-    a = gen[0].removeprefix("desk: generated DESK_AGENT_TOKEN=").removesuffix(suffix)
-    h = gen[1].removeprefix("desk: generated DESK_APPROVER_TOKEN=").removesuffix(suffix)
-    assert len(a) >= 43 and len(h) >= 43 and a != h
-    # no open mode: nothing works without a credential
-    assert rpc(c, "tools/list").status_code == 401
-    assert c.get("/").status_code == 401
-    assert c.get("/api/approvals").status_code == 401
-    assert c.post("/decide/x", data={"decision": "approved"}).status_code == 401
-    assert c.get("/healthz").status_code == 200
-    # the logged values work, each on its own routes only
-    assert rpc(c, "tools/list", headers=agent_hdr(a)).status_code == 200
-    assert rpc(c, "tools/list", headers=agent_hdr(h)).status_code == 401
-    assert c.get("/api/approvals", headers=agent_hdr(a)).status_code == 401
-    assert c.post("/login", data={"token": a}, follow_redirects=False).status_code == 401
-    assert c.post("/login", data={"token": h}, follow_redirects=False).status_code == 303
-    assert c.get("/api/approvals").status_code == 200
+@pytest.mark.parametrize("agent,approver_,missing", [
+  (None, APPROVER, "DESK_AGENT_TOKEN"),
+  ("", APPROVER, "DESK_AGENT_TOKEN"),
+  (AGENT, None, "DESK_APPROVER_TOKEN"),
+  (AGENT, "  ", "DESK_APPROVER_TOKEN"),
+  (None, None, "DESK_AGENT_TOKEN"),
+])
+def test_unset_token_refuses_to_start(agent, approver_, missing, capsys):
+  with pytest.raises(RuntimeError, match=missing):
+    create_app(agent, approver_)
+  out = capsys.readouterr()
+  assert "generated" not in out.out + out.err  # the desk never generates or prints a credential
 
 
 def test_env_tokens_are_never_logged(capsys):
   with TestClient(create_app(AGENT, APPROVER)):
     pass
   out = capsys.readouterr().out
-  assert AGENT not in out and APPROVER not in out and "generated" not in out
-
-
-def test_only_the_missing_token_is_generated(capsys):
-  with TestClient(create_app(AGENT, None)):
-    pass
-  out = capsys.readouterr().out
-  assert "generated DESK_APPROVER_TOKEN=" in out and "generated DESK_AGENT_TOKEN" not in out
-  assert AGENT not in out
+  assert AGENT not in out and APPROVER not in out
 
 
 def test_same_token_for_both_is_refused():

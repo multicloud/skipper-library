@@ -10,8 +10,8 @@
         "desk"
       ],
       "secrets": [
-        "DESK_AGENT_TOKEN (optional)",
-        "DESK_APPROVER_TOKEN (optional)"
+        "DESK_AGENT_TOKEN",
+        "DESK_APPROVER_TOKEN"
       ],
       "ci_env": {
         "DESK_AGENT_TOKEN": "ci-agent-token",

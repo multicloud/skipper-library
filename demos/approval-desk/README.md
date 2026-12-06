@@ -27,24 +27,22 @@ Login: open the desk URL. Without a valid cookie `GET /` answers 401 with a sign
 
 ## Run it on Skipper
 
-Deploy `compose.yaml`. Open the public URL on your phone and add `/mcp` to the agent config (see `AGENTS.md`). No secret is needed on the first deploy.
+This entry needs two secrets BEFORE the first deploy. Store them as Skipper secrets, with different values, then deploy `compose.yaml`:
 
-The desk is never open. If a token env var is unset or empty, the desk generates one at startup with `secrets.token_urlsafe(32)` and prints one line per generated token to stdout:
+| Secret | Who holds it |
+|---|---|
+| `DESK_AGENT_TOKEN` | the coding agent |
+| `DESK_APPROVER_TOKEN` | you only |
 
-```
-desk: generated DESK_AGENT_TOKEN=<value> (set it as a stored secret to keep it across restarts)
-desk: generated DESK_APPROVER_TOKEN=<value> (set it as a stored secret to keep it across restarts)
-```
+Each reaches the container as the env var of that name. Never put a token in a compose file. Open the public URL on your phone, sign in with the approver token, and add `/mcp` to the agent config with the agent token (see `AGENTS.md`).
 
-Read the two lines in the service logs, sign in with the approver token and give the agent token to the agent. These are the only places a token value is printed. A token that comes from the environment is never logged.
-
-Generated tokens change on every restart and differ per replica. The store is in memory, so the desk runs one replica anyway, but a restart or a release invalidates the generated tokens and the agent config. To keep the tokens, store two Skipper secrets named `DESK_AGENT_TOKEN` and `DESK_APPROVER_TOKEN` with different values (the desk refuses to start when both are equal). Each reaches the container as the env var of that name. Never put a token in a compose file.
+The desk is never open and never prints a credential. If either token is unset or empty, it exits at startup with `desk: DESK_..._TOKEN is not set. Store it as a Skipper secret named ... and deploy again.` If both tokens are equal, it also refuses to start.
 
 ## Limits
 
 - State is in memory. A restart or a release loses all requests.
-- The desk needs ONE replica. With two replicas each one holds its own list and its own generated tokens, and the approval lands on the wrong one.
-- The agent token cannot approve. That holds only while the agent cannot read the approver token. An agent with deploy rights or log access can read the desk's logs (generated tokens) or its env, and can then approve its own request. Store the approver token as a Skipper secret and keep it out of the agent's reach.
+- The desk needs ONE replica. With two replicas each one holds its own list, and the approval lands on the wrong one.
+- The agent token cannot approve. That holds only while the agent cannot read the approver token. An agent with deploy rights or log access can read the desk's env, and can then approve its own request. Store the approver token as a Skipper secret and keep it out of the agent's reach.
 - The login has no rate limit and no logout. The cookie is a session cookie that holds the approver token.
 - Behaviour behind the Knative proxy is UNVERIFIED. The MCP endpoint answers plain JSON (stateless, no SSE stream), which should pass through a proxy.
 - The image tag in `compose.yaml` must be pinned by digest at publish.

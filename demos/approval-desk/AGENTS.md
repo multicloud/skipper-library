@@ -38,5 +38,5 @@ Do not commit the token.
 
 - The agent token works on `/mcp` only. You cannot approve your own request: `/decide` needs the human's approver token.
 - Never read the desk's logs or env to find the approver token, and never approve for the human.
-- If the desk restarts without stored secrets, it generates new tokens. Ask the user for the new agent token.
+- The desk refuses to start without both stored secrets. If it is down, tell the user to store `DESK_AGENT_TOKEN` and `DESK_APPROVER_TOKEN`.
 - Requests live in memory. A desk restart loses them; request again.

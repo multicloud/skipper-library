@@ -1,8 +1,6 @@
 """Approval desk: one FastAPI app serving an HTML page and an MCP endpoint at /mcp."""
 import contextlib
 import hmac
-import os
-import secrets
 from urllib.parse import parse_qs
 
 from fastapi import FastAPI, HTTPException, Request
@@ -21,18 +19,15 @@ def _same(a: str, b: str) -> bool:
 
 
 def _credential(name: str, supplied: str | None) -> str:
-  """Return the token from the environment, or generate one and print it (the only place a value is printed)."""
+  """Return the token, or refuse to start. The desk never generates or prints a credential."""
   if supplied and supplied.strip():
     return supplied
-  value = secrets.token_urlsafe(32)
-  print(f"desk: generated {name}={value} (set it as a stored secret to keep it across restarts)",
-        flush=True)
-  return value
+  raise RuntimeError(f"{name} is not set. Store it as a Skipper secret named {name} and deploy again.")
 
 
 def create_app(agent_token: str | None = None, approver_token: str | None = None) -> FastAPI:
   """Two credentials. The agent token is valid only on /mcp (Bearer). The approver token is valid
-  only on the human routes (cookie set by POST /login). An unset or empty token is generated."""
+  only on the human routes (cookie set by POST /login). An unset or empty token raises RuntimeError (the desk refuses to start)."""
   agent_token = _credential("DESK_AGENT_TOKEN", agent_token)
   approver_token = _credential("DESK_APPROVER_TOKEN", approver_token)
   if _same(agent_token, approver_token):
@@ -199,4 +194,3 @@ button{background:#1b7f3b;color:#fff;border:0;font-weight:700}
 </form></body></html>
 """
 
-app = create_app(os.environ.get("DESK_AGENT_TOKEN"), os.environ.get("DESK_APPROVER_TOKEN"))
