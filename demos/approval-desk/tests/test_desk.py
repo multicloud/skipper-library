@@ -181,6 +181,16 @@ def test_same_token_for_both_is_refused():
     create_app("same", "same")
 
 
+def test_oversized_login_body_is_413(client):
+  big = {"token": "x" * 100_000}
+  assert client.post("/login", data=big, follow_redirects=False).status_code == 413
+  # a chunked body with no Content-Length is capped too
+  r = client.post("/login", content=iter([b"token=" + b"x" * 3000, b"y" * 3000]),
+                  headers={"Content-Type": "application/x-www-form-urlencoded"}, follow_redirects=False)
+  assert r.status_code == 413
+  assert client.post("/login", data={"token": "wrong"}, follow_redirects=False).status_code == 401
+
+
 def test_non_ascii_credentials_are_401_not_500(client):
   raw = "caf\u00e9".encode("latin-1")
   r = client.post("/mcp", content="{}", headers={**H, "Authorization": b"Bearer " + raw})

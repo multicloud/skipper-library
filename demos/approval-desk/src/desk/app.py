@@ -11,6 +11,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 from .store import Store
 
 COOKIE = "desk_approver"
+MAX_FORM = 4096  # bytes; a login or decision form is tiny
 
 
 def _same(a: str, b: str) -> bool:
@@ -95,9 +96,20 @@ def create_app(agent_token: str | None = None, approver_token: str | None = None
       return JSONResponse({"error": "unauthorized"}, status_code=401)
     return await call_next(request)
 
+  async def read_form(request: Request) -> dict:
+    """Read a small form body. Refuse with 413 above MAX_FORM bytes, before it all sits in memory."""
+    if int(request.headers.get("content-length", "0") or "0") > MAX_FORM:
+      raise HTTPException(413, "body too large")
+    raw = b""
+    async for chunk in request.stream():
+      raw += chunk
+      if len(raw) > MAX_FORM:
+        raise HTTPException(413, "body too large")
+    return parse_qs(raw.decode(errors="replace"))
+
   @app.post("/login")
   async def login(request: Request):
-    body = parse_qs((await request.body()).decode(errors="replace"))
+    body = await read_form(request)
     supplied = (body.get("token") or [""])[0]
     if not _same(supplied, approver_token):
       return HTMLResponse(LOGIN.replace("{{ERROR}}", "<p class=\"err\">Wrong token.</p>"),
@@ -117,7 +129,7 @@ def create_app(agent_token: str | None = None, approver_token: str | None = None
 
   @app.post("/decide/{id}")
   async def decide(id: str, request: Request):
-    body = parse_qs((await request.body()).decode(errors="replace"))
+    body = await read_form(request)
     decision = (body.get("decision") or [request.query_params.get("decision", "")])[0]
     if decision not in ("approved", "denied"):
       raise HTTPException(400, "decision must be approved or denied")

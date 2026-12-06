@@ -1,5 +1,8 @@
 # Publishes one entry's multi-arch image to ghcr.io/multicloud/skipper-<entry>. Manual only.
-# Needs a maintainer's go-ahead. After the first push, make the package public in the GitHub package settings.
+# Runs from main only, needs the `release` environment (add required reviewers in the repo settings),
+# and needs a green CI run on the same commit. A version tag is immutable: the run fails if it exists.
+# After the first push, make the package public in the GitHub package settings.
+# Actions are pinned by commit SHA (the comment names the tag). Bump them on purpose, not by tag drift.
 name: publish
 on:
   workflow_dispatch:
@@ -8,12 +11,33 @@ on:
         description: "entry directory, e.g. starters/fastapi-starter"
         required: true
       version:
-        description: "image tag, e.g. 0.1.0"
+        description: "image tag, MAJOR.MINOR.PATCH, e.g. 0.1.0"
         required: true
 permissions:
   contents: read
 jobs:
+  guard:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - env:
+          DIR: ${{ inputs.dir }}
+          VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          [[ "$DIR" =~ ^(demos|starters)/[a-z0-9-]+$ ]] || { echo "::error::bad dir"; exit 1; }
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::bad version"; exit 1; }
+          ok="$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$SHA&status=success" -q '.total_count')"
+          [ "$ok" -ge 1 ] || { echo "::error::no green ci run on $SHA"; exit 1; }
   build:
+    needs: guard
+    environment: release
     permissions:
       contents: read
       packages: write
@@ -24,7 +48,9 @@ jobs:
           - {platform: linux/arm64, arch: arm64, runner: ubuntu-24.04-arm}
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
       - id: image
         env:
           DIR: ${{ inputs.dir }}
@@ -32,24 +58,39 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$DIR" =~ ^(demos|starters)/[a-z0-9-]+$ ]] || { echo "::error::bad dir"; exit 1; }
-          [[ "$VERSION" =~ ^[0-9A-Za-z._-]+$ ]] || { echo "::error::bad version"; exit 1; }
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::bad version"; exit 1; }
           echo "name=ghcr.io/multicloud/skipper-$(basename "$DIR")" >> "$GITHUB_OUTPUT"
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - env:
+          NAME: ${{ steps.image.outputs.name }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if docker buildx imagetools inspect "$NAME:$VERSION" >/dev/null 2>&1; then
+            echo "::error::$NAME:$VERSION exists already; tags are immutable. Use a new version."
+            exit 1
+          fi
       - id: build
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
           context: ${{ inputs.dir }}
           platforms: ${{ matrix.platform }}
+          provenance: false
           outputs: type=image,name=${{ steps.image.outputs.name }},push-by-digest=true,name-canonical=true,push=true
-      - run: |
+      - env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::bad digest"; exit 1; }
           mkdir -p digests
-          echo "${{ steps.build.outputs.digest }}" > "digests/${{ matrix.arch }}"
-      - uses: actions/upload-artifact@v4
+          echo "$DIGEST" > "digests/$ARCH"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: digest-${{ matrix.arch }}
           path: digests/*
@@ -57,30 +98,48 @@ jobs:
   merge:
     needs: build
     runs-on: ubuntu-24.04
+    environment: release
     permissions:
       contents: read
       packages: write
+      id-token: write
+      attestations: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           pattern: digest-*
           merge-multiple: true
           path: digests
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/setup-buildx-action@v3
-      - env:
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - id: merge
+        env:
           DIR: ${{ inputs.dir }}
           VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
           [[ "$DIR" =~ ^(demos|starters)/[a-z0-9-]+$ ]] || { echo "::error::bad dir"; exit 1; }
-          [[ "$VERSION" =~ ^[0-9A-Za-z._-]+$ ]] || { echo "::error::bad version"; exit 1; }
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::bad version"; exit 1; }
           name="ghcr.io/multicloud/skipper-$(basename "$DIR")"
-          refs=""
-          for f in digests/*; do refs="$refs $name@$(cat "$f")"; done
-          docker buildx imagetools create -t "$name:$VERSION" $refs
-          docker buildx imagetools inspect "$name:$VERSION" --format '{{json .Manifest}}' | jq -r '"pin in compose.yaml: " + .digest'
+          refs=()
+          for f in digests/*; do
+            d="$(cat "$f")"
+            [[ "$d" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::bad digest in $f"; exit 1; }
+            refs+=("$name@$d")
+          done
+          [ "${#refs[@]}" -eq 2 ] || { echo "::error::expected 2 digests (amd64, arm64)"; exit 1; }
+          docker buildx imagetools create -t "$name:$VERSION" "${refs[@]}"
+          final="$(docker buildx imagetools inspect "$name:$VERSION" --format '{{json .Manifest}}' | jq -r '.digest')"
+          [[ "$final" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::bad final digest"; exit 1; }
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "digest=$final" >> "$GITHUB_OUTPUT"
+          echo "pin in compose.yaml: $name@$final"
+      - uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
+        with:
+          subject-name: ${{ steps.merge.outputs.name }}
+          subject-digest: ${{ steps.merge.outputs.digest }}
+          push-to-registry: true
