@@ -1,7 +1,7 @@
 name: fastapi-starter
 services:
   api:
-    # pin by digest at publish
-    image: ghcr.io/multicloud/skipper-fastapi-starter:0.1.0
+    # pinned by digest; version 0.1.0, built by the publish workflow
+    image: ghcr.io/multicloud/skipper-fastapi-starter:0.1.0@sha256:fececb763aceda2ef70a148706a11a2fc97d6f2766173a605deb70b4a3757937
     ports:
       - target: 8000

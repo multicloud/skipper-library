@@ -1,7 +1,7 @@
 name: approval-desk
 services:
   desk:
-    # pin by digest at publish
-    image: ghcr.io/multicloud/skipper-approval-desk:0.1.0
+    # pinned by digest; version 0.1.0, built by the publish workflow
+    image: ghcr.io/multicloud/skipper-approval-desk:0.1.0@sha256:ff20d9b7fa53fd987487d62c426cc062ac8e86167301a03eb8b74fd3f84b919d
     ports:
       - target: 8000
