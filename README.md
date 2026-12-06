@@ -13,7 +13,7 @@ Demos, starters and blueprints for [Skipper](https://multicloud.io): each entry 
 ## Rules for every entry
 
 - One public service and one HTTP port. Images are public, multi-arch (amd64, arm64) and run as a numeric non-zero `USER`.
-- No database image, no named volume, no `build:`-only service. The first deploy needs no secret.
+- No database image, no named volume, no `build:`-only service. The first deploy needs no secret, except a blueprint that says otherwise (agentgateway-terraform-mcp needs `MCP_API_KEY`).
 - A secret reaches the container as an environment variable of its name. Do not list it under `environment:`.
 - `smoke.sh` in each entry checks the running container. CI builds both platforms and runs it. CI pushes nothing.
 
