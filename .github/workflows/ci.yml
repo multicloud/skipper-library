@@ -1,0 +1,53 @@
+# Layer 1: on every pull request, for each entry that has a Dockerfile:
+# build on a native runner per platform, run the container, run smoke.sh,
+# check that the image user is numeric and not 0. Nothing is pushed here.
+# Publishing is publish.yml.
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  entries:
+    runs-on: ubuntu-24.04
+    outputs:
+      dirs: ${{ steps.find.outputs.dirs }}
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 tools/gen_catalog.py --check
+      - id: find
+        run: |
+          dirs="$(for d in demos/*/ starters/*/; do [ -f "${d}Dockerfile" ] && echo "${d%/}"; done | jq -R . | jq -sc .)"
+          echo "dirs=$dirs" >> "$GITHUB_OUTPUT"
+  test:
+    needs: entries
+    strategy:
+      fail-fast: false
+      matrix:
+        dir: ${{ fromJson(needs.entries.outputs.dirs) }}
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v5
+      - env:
+          DIR: ${{ matrix.dir }}
+        run: docker build -t entry:test "$DIR"
+      - name: image user is numeric and not 0
+        run: |
+          u="$(docker inspect --format '{{.Config.User}}' entry:test)"
+          echo "user=$u"
+          uid="${u%%:*}"
+          case "$uid" in ''|*[!0-9]*|0) echo "::error::USER must be numeric and not 0"; exit 1 ;; esac
+      - name: run and smoke
+        env:
+          DIR: ${{ matrix.dir }}
+        run: |
+          set -euo pipefail
+          port="$(jq -r .port "$DIR/entry.json")"
+          docker run -d --name entry -p "18080:$port" entry:test
+          for i in $(seq 1 30); do curl -fsS http://localhost:18080/healthz >/dev/null 2>&1 && break; sleep 1; done
+          BASE_URL=http://localhost:18080 bash "$DIR/smoke.sh"
+      - if: always()
+        run: docker rm -f -v entry || true

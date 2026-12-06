@@ -1,0 +1,10 @@
+{
+  "name": "agentgateway-terraform-mcp",
+  "kind": "blueprint",
+  "pitch": "A public, API-key protected MCP endpoint for Terraform registry lookups. agentgateway fronts a private HashiCorp Terraform MCP server.",
+  "compose": "compose.yaml",
+  "services": ["gateway", "terraform"],
+  "secrets": ["MCP_API_KEY"],
+  "public_service": "gateway",
+  "port": 3000
+}

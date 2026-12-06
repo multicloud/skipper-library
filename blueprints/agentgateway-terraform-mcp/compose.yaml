@@ -1,0 +1,46 @@
+# Public MCP gateway (agentgateway) in front of a private Terraform MCP server.
+#
+# Before the first deploy run:  mctl secret set MCP_API_KEY
+# The platform injects the stored secret into every container as the env var
+# MCP_API_KEY. This file must NOT define it under `environment:`.
+#
+# `$$MCP_API_KEY` is an escaped `$`. The container receives the text
+# `$MCP_API_KEY`, and agentgateway expands it from its own environment when it
+# reads the config (crates/agentgateway/src/config.rs, shellexpand::full).
+# An unset variable stops the start (fail closed).
+#
+# The config below is the same as config.yaml (with `$` doubled).
+name: mcp-gateway
+services:
+  gateway:
+    image: cr.agentgateway.dev/agentgateway:v1.8.1
+    ports:
+      - target: 3000
+    # The image entrypoint is /app/agentgateway; `command` only adds arguments.
+    command:
+      - --config
+      - |
+        mcp:
+          port: 3000
+          policies:
+            apiKey:
+              mode: strict
+              keys:
+              - key: "$$MCP_API_KEY"
+          targets:
+          - name: terraform
+            mcp:
+              host: http://terraform:8080/mcp
+  terraform:
+    image: mirror.gcr.io/hashicorp/terraform-mcp-server:1.4.1
+    expose: ["8080"]
+    # Entrypoint is /bin/terraform-mcp-server. 0.0.0.0 is the only non-loopback
+    # host that runs without TLS. Only the public registry tools are enabled.
+    command:
+      - streamable-http
+      - --transport-host
+      - 0.0.0.0
+      - --transport-port
+      - "8080"
+      - --toolsets
+      - registry

@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "name": "approval-desk",
+      "kind": "demo",
+      "pitch": "Your coding agent asks you for approval before a risky action. You approve on your phone.",
+      "compose": "demos/approval-desk/compose.yaml",
+      "services": [
+        "desk"
+      ],
+      "secrets": [
+        "DESK_TOKEN (optional)"
+      ],
+      "public_service": "desk",
+      "port": 8000,
+      "path": "demos/approval-desk"
+    },
+    {
+      "name": "fastapi-starter",
+      "kind": "starter",
+      "pitch": "A small FastAPI service with a health check and in-memory CRUD, ready to deploy.",
+      "compose": "starters/fastapi-starter/compose.yaml",
+      "services": [
+        "api"
+      ],
+      "secrets": [],
+      "public_service": "api",
+      "port": 8000,
+      "path": "starters/fastapi-starter"
+    },
+    {
+      "name": "agentgateway-terraform-mcp",
+      "kind": "blueprint",
+      "pitch": "A public, API-key protected MCP endpoint for Terraform registry lookups. agentgateway fronts a private HashiCorp Terraform MCP server.",
+      "compose": "blueprints/agentgateway-terraform-mcp/compose.yaml",
+      "services": [
+        "gateway",
+        "terraform"
+      ],
+      "secrets": [
+        "MCP_API_KEY"
+      ],
+      "public_service": "gateway",
+      "port": 3000,
+      "path": "blueprints/agentgateway-terraform-mcp"
+    }
+  ]
+}

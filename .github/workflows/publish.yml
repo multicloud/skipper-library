@@ -1,0 +1,86 @@
+# Publishes one entry's multi-arch image to ghcr.io/multicloud/skipper-<entry>. Manual only.
+# Needs a maintainer's go-ahead. After the first push, make the package public in the GitHub package settings.
+name: publish
+on:
+  workflow_dispatch:
+    inputs:
+      dir:
+        description: "entry directory, e.g. starters/fastapi-starter"
+        required: true
+      version:
+        description: "image tag, e.g. 0.1.0"
+        required: true
+permissions:
+  contents: read
+jobs:
+  build:
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - {platform: linux/amd64, arch: amd64, runner: ubuntu-24.04}
+          - {platform: linux/arm64, arch: arm64, runner: ubuntu-24.04-arm}
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: image
+        env:
+          DIR: ${{ inputs.dir }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          [[ "$DIR" =~ ^(demos|starters)/[a-z0-9-]+$ ]] || { echo "::error::bad dir"; exit 1; }
+          [[ "$VERSION" =~ ^[0-9A-Za-z._-]+$ ]] || { echo "::error::bad version"; exit 1; }
+          echo "name=ghcr.io/multicloud/skipper-$(basename "$DIR")" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/setup-buildx-action@v3
+      - id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ inputs.dir }}
+          platforms: ${{ matrix.platform }}
+          outputs: type=image,name=${{ steps.image.outputs.name }},push-by-digest=true,name-canonical=true,push=true
+      - run: |
+          mkdir -p digests
+          echo "${{ steps.build.outputs.digest }}" > "digests/${{ matrix.arch }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: digest-${{ matrix.arch }}
+          path: digests/*
+          retention-days: 1
+  merge:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: digest-*
+          merge-multiple: true
+          path: digests
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/setup-buildx-action@v3
+      - env:
+          DIR: ${{ inputs.dir }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          [[ "$DIR" =~ ^(demos|starters)/[a-z0-9-]+$ ]] || { echo "::error::bad dir"; exit 1; }
+          [[ "$VERSION" =~ ^[0-9A-Za-z._-]+$ ]] || { echo "::error::bad version"; exit 1; }
+          name="ghcr.io/multicloud/skipper-$(basename "$DIR")"
+          refs=""
+          for f in digests/*; do refs="$refs $name@$(cat "$f")"; done
+          docker buildx imagetools create -t "$name:$VERSION" $refs
+          docker buildx imagetools inspect "$name:$VERSION" --format '{{json .Manifest}}' | jq -r '"pin in compose.yaml: " + .digest'

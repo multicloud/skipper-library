@@ -1,0 +1,22 @@
+# Readable form of the gateway config that compose.yaml passes with --config.
+# In compose.yaml the `$` is doubled (`$$MCP_API_KEY`) because compose treats
+# `$$` as an escaped `$`. agentgateway expands $MCP_API_KEY from its own
+# environment before it parses this file.
+#
+# Shape: examples/mcp-keyed-rate-limit/config.yaml at tag v1.8.1 (apiKey policy)
+# and examples/mcp-authorization/config.yaml (mcp: short form), without the
+# JWT and authorization rules. No backendAuth, so the key is not sent upstream.
+#
+# Generate the key as hex (openssl rand -hex 32). The value is placed into the
+# YAML text before parsing, so quotes, backslashes and newlines would break it.
+mcp:
+  port: 3000
+  policies:
+    apiKey:
+      mode: strict
+      keys:
+      - key: "$MCP_API_KEY"
+  targets:
+  - name: terraform
+    mcp:
+      host: http://terraform:8080/mcp

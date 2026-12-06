@@ -1,0 +1,10 @@
+{
+  "name": "approval-desk",
+  "kind": "demo",
+  "pitch": "Your coding agent asks you for approval before a risky action. You approve on your phone.",
+  "compose": "compose.yaml",
+  "services": ["desk"],
+  "secrets": ["DESK_TOKEN (optional)"],
+  "public_service": "desk",
+  "port": 8000
+}

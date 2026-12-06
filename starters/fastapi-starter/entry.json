@@ -1,0 +1,10 @@
+{
+  "name": "fastapi-starter",
+  "kind": "starter",
+  "pitch": "A small FastAPI service with a health check and in-memory CRUD, ready to deploy.",
+  "compose": "compose.yaml",
+  "services": ["api"],
+  "secrets": [],
+  "public_service": "api",
+  "port": 8000
+}

@@ -1,0 +1,9 @@
+tests
+smoke.sh
+*.md
+entry.json
+compose.yaml
+.git
+.venv
+__pycache__
+.pytest_cache
