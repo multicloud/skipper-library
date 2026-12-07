@@ -58,3 +58,22 @@ jobs:
           BASE_URL=http://localhost:18080 bash "$DIR/smoke.sh"
       - if: always()
         run: docker rm -f -v entry || true
+  blueprints:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: run and smoke each blueprint
+        run: |
+          set -euo pipefail
+          for d in blueprints/*/; do
+            dc=(docker compose -f "${d}compose.yaml" -f "${d}compose.local.yaml")
+            "${dc[@]}" up -d
+            # the gateway has no health endpoint on the public port: wait until it answers
+            for i in $(seq 1 60); do curl -s -o /dev/null --max-time 2 http://localhost:3000/mcp && break; sleep 1; done
+            KEY=local-test-key bash "${d}smoke.sh" http://localhost:3000 || { "${dc[@]}" logs --tail 50; exit 1; }
+            "${dc[@]}" down -v
+          done
