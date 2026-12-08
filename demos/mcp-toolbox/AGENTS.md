@@ -17,13 +17,15 @@ The server refuses to start without the secret. If it is down, tell the user to 
 
 ## Configure the MCP server
 
+Both forms read the environment variable `TOOLBOX_TOKEN` on the user's machine. Before the client starts, the user exports it with the same value as the stored secret. `smoke.sh` takes that value as `AGENT_TOKEN`.
+
 Claude Code:
 
 ```
-claude mcp add --transport http mcp-toolbox https://<host>/mcp --header "Authorization: Bearer <token>"
+claude mcp add --transport http mcp-toolbox https://<host>/mcp --header "Authorization: Bearer $TOOLBOX_TOKEN"
 ```
 
-Generic `.mcp.json`:
+`.mcp.json` (Claude Code expands `${TOOLBOX_TOKEN}`; another client may need its own variable syntax):
 
 ```json
 {
@@ -37,7 +39,7 @@ Generic `.mcp.json`:
 }
 ```
 
-The user runs the command, which stores the token on the user's machine. The `.mcp.json` form reads the environment variable `TOOLBOX_TOKEN` (Claude Code expands it). Do not ask for the value, and do not commit it.
+The user runs the command: the shell expands the variable, and Claude Code stores the value on the user's machine. Do not ask for the value, and do not commit it.
 
 ## Add your own tool
 
