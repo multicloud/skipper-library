@@ -31,13 +31,13 @@ Generic `.mcp.json`:
     "mcp-toolbox": {
       "type": "http",
       "url": "https://<host>/mcp",
-      "headers": { "Authorization": "Bearer <token>" }
+      "headers": { "Authorization": "Bearer ${TOOLBOX_TOKEN}" }
     }
   }
 }
 ```
 
-These two forms store the token on the user's machine. The user runs the command or edits the file. Do not ask for the value, and do not commit it.
+The user runs the command, which stores the token on the user's machine. The `.mcp.json` form reads the environment variable `TOOLBOX_TOKEN` (Claude Code expands it). Do not ask for the value, and do not commit it.
 
 ## Add your own tool
 
