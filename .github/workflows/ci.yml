@@ -52,7 +52,7 @@ jobs:
           docker run -d --name entry ${envargs[@]+"${envargs[@]}"} -p "18080:$port" entry:test
           for i in $(seq 1 30); do curl -fsS http://localhost:18080/healthz >/dev/null 2>&1 && break; sleep 1; done
           # smoke.sh reads the same values as AGENT_TOKEN and APPROVER_TOKEN (entries without ci_env get none)
-          AGENT_TOKEN="$(jq -r '.ci_env.DESK_AGENT_TOKEN // empty' "$DIR/entry.json")"
+          AGENT_TOKEN="$(jq -r '.ci_env.DESK_AGENT_TOKEN // .ci_env.TOOLBOX_TOKEN // empty' "$DIR/entry.json")"
           APPROVER_TOKEN="$(jq -r '.ci_env.DESK_APPROVER_TOKEN // empty' "$DIR/entry.json")"
           export AGENT_TOKEN APPROVER_TOKEN
           BASE_URL=http://localhost:18080 bash "$DIR/smoke.sh"

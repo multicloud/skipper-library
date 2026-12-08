@@ -1,0 +1,7 @@
+name: mcp-toolbox
+services:
+  toolbox:
+    # not published yet: pin by digest after the publish workflow builds 0.1.0
+    image: ghcr.io/multicloud/skipper-mcp-toolbox:0.1.0
+    ports:
+      - target: 8000

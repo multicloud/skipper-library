@@ -8,6 +8,7 @@ Demos, starters and blueprints for [Skipper](https://multicloud.io): each entry 
 | Entry | Kind | What it does | Secrets |
 |---|---|---|---|
 | [approval-desk](demos/approval-desk/) | demo | Your coding agent asks you for approval before a risky action. You approve on your phone. | DESK_AGENT_TOKEN, DESK_APPROVER_TOKEN |
+| [mcp-toolbox](demos/mcp-toolbox/) | demo | A remote MCP server that your agent deploys for itself, with streamed progress. | TOOLBOX_TOKEN |
 | [fastapi-starter](starters/fastapi-starter/) | starter | A small FastAPI service with a health check and in-memory CRUD, ready to deploy. | none |
 | [agentgateway-terraform-mcp](blueprints/agentgateway-terraform-mcp/) | blueprint | A public, API-key protected MCP endpoint for Terraform registry lookups. agentgateway fronts a private HashiCorp Terraform MCP server. | MCP_API_KEY |
 <!-- index:end -->
@@ -31,7 +32,7 @@ Demos, starters and blueprints for [Skipper](https://multicloud.io): each entry 
 ## Rules for every entry
 
 - One public service and one HTTP port. Images are public, multi-arch (amd64, arm64) and run as a numeric non-zero `USER`.
-- No database image, no named volume, no `build:`-only service. The first deploy needs no secret, except an entry that says otherwise (approval-desk and agentgateway-terraform-mcp need stored secrets first).
+- No database image, no named volume, no `build:`-only service. The first deploy needs no secret, except an entry that says otherwise (approval-desk, mcp-toolbox and agentgateway-terraform-mcp need stored secrets first).
 - A secret reaches the container as an environment variable of its name. Do not list it under `environment:`.
 - `smoke.sh` in each entry checks the running container. CI builds both platforms and runs it. CI pushes nothing.
 

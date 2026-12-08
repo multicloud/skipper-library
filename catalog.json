@@ -22,6 +22,24 @@
       "path": "demos/approval-desk"
     },
     {
+      "name": "mcp-toolbox",
+      "kind": "demo",
+      "pitch": "A remote MCP server that your agent deploys for itself, with streamed progress.",
+      "compose": "demos/mcp-toolbox/compose.yaml",
+      "services": [
+        "toolbox"
+      ],
+      "secrets": [
+        "TOOLBOX_TOKEN"
+      ],
+      "ci_env": {
+        "TOOLBOX_TOKEN": "ci-toolbox-token"
+      },
+      "public_service": "toolbox",
+      "port": 8000,
+      "path": "demos/mcp-toolbox"
+    },
+    {
       "name": "fastapi-starter",
       "kind": "starter",
       "pitch": "A small FastAPI service with a health check and in-memory CRUD, ready to deploy.",
