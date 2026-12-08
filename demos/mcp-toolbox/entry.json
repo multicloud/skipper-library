@@ -1,0 +1,11 @@
+{
+  "name": "mcp-toolbox",
+  "kind": "demo",
+  "pitch": "A remote MCP server that your agent deploys for itself, with streamed progress.",
+  "compose": "compose.yaml",
+  "services": ["toolbox"],
+  "secrets": ["TOOLBOX_TOKEN"],
+  "ci_env": {"TOOLBOX_TOKEN": "ci-toolbox-token"},
+  "public_service": "toolbox",
+  "port": 8000
+}
