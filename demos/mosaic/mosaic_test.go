@@ -514,7 +514,7 @@ func TestWebRoutesAndHeaders(t *testing.T) {
 		t.Errorf("log forwarded %d times, want 1 (only the valid GET)", src.logged.Load())
 	}
 	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest("GET", "/api/tiles/7/log", nil))
+	h.ServeHTTP(rec, httptest.NewRequest("GET", "/api/tiles/8/log", nil))
 	if strings.TrimSpace(rec.Body.String()) != `{"logged":true}` {
 		t.Errorf("log body %q", rec.Body)
 	}
@@ -662,18 +662,26 @@ func TestLogEndpointCooldownAndBound(t *testing.T) {
 	src := &fakeSource{}
 	h := newWebHandler(palettes["ocean"], src)
 	var wg sync.WaitGroup
+	var okN atomic.Int64
 	for i := 0; i < 200; i++ {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
 			rec := httptest.NewRecorder()
 			h.ServeHTTP(rec, httptest.NewRequest("GET", "/api/tiles/3/log", nil))
-			if rec.Code != 200 || strings.TrimSpace(rec.Body.String()) != `{"logged":true}` {
+			b := strings.TrimSpace(rec.Body.String())
+			if rec.Code != 200 || (b != `{"logged":true}` && b != `{"logged":false,"throttled":true}`) {
 				t.Errorf("log: %d %q", rec.Code, rec.Body)
+			}
+			if b == `{"logged":true}` {
+				okN.Add(1)
 			}
 		}()
 	}
 	wg.Wait()
+	if okN.Load() != 1 {
+		t.Errorf("%d requests said logged:true, want exactly 1; the rest must say throttled", okN.Load())
+	}
 	if n := src.calls.Load(); n != 1 {
 		t.Errorf("200 log requests for one tile made %d renderer calls, want 1", n)
 	}
@@ -721,5 +729,86 @@ func TestPollScript(t *testing.T) {
 	}
 	if strings.Contains(s, `indexOf("could not")`) || !strings.Contains(s, "pollError") {
 		t.Error("the error banner must clear by an error flag")
+	}
+}
+
+func TestThrottledWhenSemaphoreFull(t *testing.T) {
+	// slow renderer calls on distinct tiles fill the shared bound
+	h := newWebHandler(palettes["ocean"], &fakeSource{delay: 300 * time.Millisecond})
+	var wg sync.WaitGroup
+	var throttledN atomic.Int64
+	for i := 0; i < numTiles; i++ {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, httptest.NewRequest("GET", fmt.Sprintf("/api/tiles/%d/log", i), nil))
+			if strings.TrimSpace(rec.Body.String()) == `{"logged":false,"throttled":true}` && rec.Code == 200 {
+				throttledN.Add(1)
+			}
+		}(i)
+	}
+	wg.Wait()
+	if throttledN.Load() == 0 {
+		t.Error("no request was throttled by the full semaphore")
+	}
+}
+
+func TestHeadAllowed(t *testing.T) {
+	srv := httptest.NewServer(newWebHandler(palettes["ocean"], &fakeSource{}))
+	defer srv.Close()
+	for _, p := range []string{"/healthz", "/"} {
+		resp, err := http.Head(srv.URL + p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		body, _ := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		if resp.StatusCode != 200 || len(body) != 0 {
+			t.Errorf("HEAD %s: %d, body %d bytes", p, resp.StatusCode, len(body))
+		}
+	}
+	resp, err := http.Post(srv.URL+"/healthz", "text/plain", strings.NewReader("x"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != 405 {
+		t.Errorf("POST /healthz: %d, want 405", resp.StatusCode)
+	}
+}
+
+func TestCacheLoaderPanic(t *testing.T) {
+	var calls atomic.Int64
+	c := &tileCache{ttl: time.Second, now: time.Now}
+	c.load = func() *tilesResp {
+		calls.Add(1)
+		time.Sleep(50 * time.Millisecond)
+		panic("boom")
+	}
+	var wg sync.WaitGroup
+	for i := 0; i < 10; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if v, err := c.get(); err == nil || v != nil {
+				t.Errorf("got %v, %v; want nil value and an error", v, err)
+			}
+		}()
+	}
+	wg.Wait()
+	// the cache must recover: a good load works after the panic
+	c.load = func() *tilesResp { return &tilesResp{Version: "ok"} }
+	if v, err := c.get(); err != nil || v == nil || v.Version != "ok" {
+		t.Errorf("after panic: %v, %v", v, err)
+	}
+}
+
+func TestTilesHandlerPanicGives502(t *testing.T) {
+	cache := &tileCache{ttl: time.Second, now: time.Now, load: func() *tilesResp { panic("x") }}
+	rec := httptest.NewRecorder()
+	tilesHandler(cache)(rec, httptest.NewRequest("GET", "/api/tiles", nil))
+	if rec.Code != 502 || strings.Contains(rec.Body.String(), "null") || !strings.Contains(rec.Body.String(), `"error"`) {
+		t.Errorf("panic: %d %q, want 502 with a JSON error", rec.Code, rec.Body)
 	}
 }

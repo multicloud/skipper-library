@@ -20,16 +20,18 @@ If `RENDERER_URL` is not set, `web` draws the tiles itself (standalone mode). On
 
 The page shows a 6 by 4 grid of tiles 0 to 23. Each tile shows its id, the last 5 characters of the pod name, and the beats of that pod.
 
-`web` sorts the pod names and gives the colours of the palette in that order. The legend under the grid shows pod to colour. The text on a tile names the pod, so the colour is never the only signal.
+`web` gives each pod the lowest free colour slot of the palette. A pod that stays in the answers keeps its colour. A pod that is gone frees its slot for the next new pod. When `web` starts, the pods are sorted by name and take the slots in that order. The legend under the grid shows pod to colour. The text on a tile names the pod, so the colour is never the only signal.
 
 | `PALETTE` | Colours |
 |---|---|
-| `ocean` (default) | blue, light teal |
-| `sunset` | red, light orange |
+| `ocean` (default) | deep blue, light teal, dark teal-green, light indigo |
+| `sunset` | deep red, light orange, brown, light yellow |
 
-A third pod gets a fixed grey. An unknown `PALETTE` stops `web` at start.
+Each palette has 4 colours. The fifth pod at the same time gets the fixed fallback colour purple (`#6a1b9a`). An unknown `PALETTE` stops `web` at start.
 
 ## Release walkthrough
+
+Skipper probes `/healthz` of the public service. The image has no `HEALTHCHECK` (it is built from scratch).
 
 The colour comes from `web`, because a preview deploys only the public service.
 

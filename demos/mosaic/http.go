@@ -24,11 +24,11 @@ func harden(next http.Handler) http.Handler {
 	})
 }
 
-// onlyGet answers 405 to every method except GET.
+// onlyGet answers 405 to every method except GET and HEAD (the mux drops the HEAD body).
 func onlyGet(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet {
-			w.Header().Set("Allow", http.MethodGet)
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			w.Header().Set("Allow", "GET, HEAD")
 			writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
 			return
 		}

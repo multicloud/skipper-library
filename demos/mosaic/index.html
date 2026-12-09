@@ -55,7 +55,8 @@ function logTile(id, btn) {
   fetch("/api/tiles/" + id + "/log", { cache: "no-store" })
     .then(function (r) { return r.json(); })
     .then(function (j) {
-      setStatus(j.logged ? "Tile " + id + " wrote a log line." : "Tile " + id + " could not log.");
+      setStatus(j.logged ? "Tile " + id + " wrote a log line." :
+        j.throttled ? "Tile " + id + " was throttled. Try again in a second." : "Tile " + id + " could not log.");
       btn.classList.add("flash");
       setTimeout(function () { btn.classList.remove("flash"); }, 600);
     })

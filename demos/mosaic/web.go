@@ -3,6 +3,9 @@ package main
 import (
 	"context"
 	_ "embed"
+	"errors"
+	"fmt"
+	"log/slog"
 	"net/http"
 	"sort"
 	"sync"
@@ -163,7 +166,10 @@ func assemble(p palette, res []result, a *colourAssigner) *tilesResp {
 type flight struct {
 	done chan struct{}
 	val  *tilesResp
+	err  error
 }
+
+var errLoadFailed = errors.New("tile load failed")
 
 // tileCache keeps the assembled response for ttl and joins concurrent loads (single-flight).
 type tileCache struct {
@@ -176,31 +182,41 @@ type tileCache struct {
 	fl   *flight
 }
 
-func (c *tileCache) get() *tilesResp {
+// get returns the cached response. If the loader panics, the waiters and the caller get an error
+// and the cache keeps its last value: a nil response is never stored.
+func (c *tileCache) get() (val *tilesResp, err error) {
 	c.mu.Lock()
 	if c.val != nil && c.now().Sub(c.at) < c.ttl {
 		v := c.val
 		c.mu.Unlock()
-		return v
+		return v, nil
 	}
 	if c.fl != nil {
 		f := c.fl
 		c.mu.Unlock()
 		<-f.done
-		return f.val
+		return f.val, f.err
 	}
 	f := &flight{done: make(chan struct{})}
 	c.fl = f
 	c.mu.Unlock()
 
 	defer func() {
+		if r := recover(); r != nil {
+			slog.Error("tile load panicked", "panic", fmt.Sprint(r))
+			f.val, f.err = nil, errLoadFailed
+			val, err = nil, errLoadFailed
+		}
 		c.mu.Lock()
-		c.val, c.at, c.fl = f.val, c.now(), nil
+		if f.err == nil && f.val != nil {
+			c.val, c.at = f.val, c.now()
+		}
+		c.fl = nil
 		c.mu.Unlock()
 		close(f.done)
 	}()
 	f.val = c.load()
-	return f.val
+	return f.val, f.err
 }
 
 // cooldown lets one call per tile through per window.
@@ -226,6 +242,19 @@ func (c *cooldown) allow(id int) bool {
 	return true
 }
 
+func tilesHandler(cache *tileCache) http.HandlerFunc {
+	return func(w http.ResponseWriter, _ *http.Request) {
+		v, err := cache.get()
+		if err != nil {
+			writeJSON(w, http.StatusBadGateway, map[string]string{"error": "tiles unavailable"})
+			return
+		}
+		writeJSON(w, http.StatusOK, v)
+	}
+}
+
+var throttled = map[string]bool{"logged": false, "throttled": true}
+
 func newWebHandler(p palette, src tileSource) http.Handler {
 	cache := &tileCache{ttl: cacheTTL, now: time.Now}
 	sem := make(chan struct{}, maxFanOut) // shared by the tile load and the log path
@@ -242,9 +271,7 @@ func newWebHandler(p palette, src tileSource) http.Handler {
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
-	mux.HandleFunc("/api/tiles", func(w http.ResponseWriter, _ *http.Request) {
-		writeJSON(w, http.StatusOK, cache.get())
-	})
+	mux.HandleFunc("/api/tiles", tilesHandler(cache))
 	mux.HandleFunc("/api/tiles/{id}/log", func(w http.ResponseWriter, req *http.Request) {
 		id, ok := parseTileID(req.PathValue("id"))
 		if !ok {
@@ -252,14 +279,14 @@ func newWebHandler(p palette, src tileSource) http.Handler {
 			return
 		}
 		if !cool.allow(id) {
-			writeJSON(w, http.StatusOK, map[string]bool{"logged": true})
+			writeJSON(w, http.StatusOK, throttled)
 			return
 		}
 		select {
 		case sem <- struct{}{}:
 			defer func() { <-sem }()
 		default: // renderer calls are at the bound: skip this one
-			writeJSON(w, http.StatusOK, map[string]bool{"logged": true})
+			writeJSON(w, http.StatusOK, throttled)
 			return
 		}
 		ctx, cancel := context.WithTimeout(req.Context(), callTimeout)
