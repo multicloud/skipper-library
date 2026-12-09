@@ -9,6 +9,7 @@ Demos, starters and blueprints for [Skipper](https://multicloud.io): each entry 
 |---|---|---|---|
 | [approval-desk](demos/approval-desk/) | demo | Your coding agent asks you for approval before a risky action. You approve on your phone. | DESK_AGENT_TOKEN, DESK_APPROVER_TOKEN |
 | [mcp-toolbox](demos/mcp-toolbox/) | demo | A remote MCP server that your agent deploys for itself, with streamed progress. | TOOLBOX_TOKEN |
+| [mosaic](demos/mosaic/) | demo | A page of live tiles, coloured by the pod that drew each. Change the release and watch the colours change. | none |
 | [fastapi-starter](starters/fastapi-starter/) | starter | A small FastAPI service with a health check and in-memory CRUD, ready to deploy. | none |
 | [agentgateway-terraform-mcp](blueprints/agentgateway-terraform-mcp/) | blueprint | A public, API-key protected MCP endpoint for Terraform registry lookups. agentgateway fronts a private HashiCorp Terraform MCP server. | MCP_API_KEY |
 <!-- index:end -->

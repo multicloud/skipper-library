@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mosaic</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; padding: 16px; font: 16px/1.4 system-ui, sans-serif; background: #fafafa; color: #111; }
+  @media (prefers-color-scheme: dark) { body { background: #121212; color: #eee; } }
+  h1 { margin: 0 0 4px; font-size: 1.4rem; }
+  .meta { margin: 0 0 12px; font-size: 0.95rem; }
+  #mosaic-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; max-width: 760px; }
+  .tile { border: 2px solid transparent; border-radius: 6px; padding: 8px 4px; min-height: 64px; font: inherit;
+    cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+  .tile:focus-visible { outline: 3px solid #ffeb3b; outline-offset: 2px; }
+  .tile .id { font-weight: 700; font-size: 1.1rem; }
+  .tile .pod { font-family: ui-monospace, monospace; font-size: 0.8rem; }
+  .tile .beats { font-size: 0.75rem; }
+  .tile.flash { border-color: #ffeb3b; }
+  #legend { list-style: none; padding: 0; margin: 12px 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  #legend li { padding: 4px 10px; border-radius: 4px; font-family: ui-monospace, monospace; font-size: 0.85rem; }
+  #status { min-height: 1.4em; font-size: 0.9rem; }
+  footer { margin-top: 16px; font-size: 0.85rem; }
+  code { font-family: ui-monospace, monospace; }
+  @media (max-width: 520px) { #mosaic-grid { grid-template-columns: repeat(3, 1fr); } }
+</style>
+</head>
+<body>
+<h1>Mosaic</h1>
+<p class="meta">Palette: <strong id="palette">...</strong> | Release: <span id="version">...</span></p>
+<div id="mosaic-grid" data-grid="6x4" role="group" aria-label="Tiles"></div>
+<ul id="legend" aria-label="Legend: pod to colour"></ul>
+<p id="status" role="status" aria-live="polite"></p>
+<footer>Click a tile to write one line to its pod log. Read it with <code>mctl app logs --service renderer</code>.</footer>
+<script>
+"use strict";
+var grid = document.getElementById("mosaic-grid");
+var tiles = [];
+function el(tag, cls) { var e = document.createElement(tag); if (cls) e.className = cls; return e; }
+function setStatus(t) { document.getElementById("status").textContent = t; }
+for (var i = 0; i < 24; i++) {
+  (function (id) {
+    var b = el("button", "tile");
+    b.type = "button";
+    var a = el("span", "id"), p = el("span", "pod"), c = el("span", "beats");
+    a.textContent = String(id); p.textContent = "..."; c.textContent = "";
+    b.appendChild(a); b.appendChild(p); b.appendChild(c);
+    b.addEventListener("click", function () { logTile(id, b); });
+    grid.appendChild(b);
+    tiles.push({ btn: b, pod: p, beats: c });
+  })(i);
+}
+function logTile(id, btn) {
+  fetch("/api/tiles/" + id + "/log", { cache: "no-store" })
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      setStatus(j.logged ? "Tile " + id + " wrote a log line." :
+        j.throttled ? "Tile " + id + " was throttled. Try again in a second." : "Tile " + id + " could not log.");
+      btn.classList.add("flash");
+      setTimeout(function () { btn.classList.remove("flash"); }, 600);
+    })
+    .catch(function () { setStatus("Tile " + id + " could not log."); });
+}
+function render(d) {
+  document.getElementById("palette").textContent = d.palette;
+  document.getElementById("version").textContent = d.version;
+  d.tiles.forEach(function (t) {
+    var v = tiles[t.id];
+    if (!v) return;
+    v.btn.style.background = t.colour;
+    v.btn.style.color = t.text;
+    v.btn.setAttribute("aria-label", "Tile " + t.id + (t.ok ? ", pod " + t.short + ", " + t.beats + " beats" : ", no answer"));
+    v.pod.textContent = t.short;
+    v.beats.textContent = t.ok ? t.beats + " beats" : "no answer";
+  });
+  var lg = document.getElementById("legend");
+  while (lg.firstChild) lg.removeChild(lg.firstChild);
+  d.legend.forEach(function (l) {
+    var li = el("li");
+    li.style.background = l.colour;
+    li.style.color = l.text;
+    li.textContent = l.short + " = " + l.pod;
+    lg.appendChild(li);
+  });
+}
+var pollError = false;
+function next() { setTimeout(poll, 2000); }
+function poll() {
+  fetch("/api/tiles", { cache: "no-store" })
+    .then(function (r) { if (!r.ok) throw new Error("status " + r.status); return r.json(); })
+    .then(function (d) { render(d); if (pollError) { pollError = false; setStatus(""); } next(); })
+    .catch(function () { pollError = true; setStatus("The page cannot reach the server. It tries again."); next(); });
+}
+poll();
+</script>
+</body>
+</html>
