@@ -83,14 +83,15 @@ function render(d) {
     lg.appendChild(li);
   });
 }
+var pollError = false;
+function next() { setTimeout(poll, 2000); }
 function poll() {
   fetch("/api/tiles", { cache: "no-store" })
     .then(function (r) { if (!r.ok) throw new Error("status " + r.status); return r.json(); })
-    .then(function (d) { render(d); if (document.getElementById("status").textContent.indexOf("could not") !== -1) setStatus(""); })
-    .catch(function () { setStatus("The page cannot reach the server. It tries again."); });
+    .then(function (d) { render(d); if (pollError) { pollError = false; setStatus(""); } next(); })
+    .catch(function () { pollError = true; setStatus("The page cannot reach the server. It tries again."); next(); });
 }
 poll();
-setInterval(poll, 2000);
 </script>
 </body>
 </html>

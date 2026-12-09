@@ -117,14 +117,30 @@ func TestPaletteContrastAndCharacter(t *testing.T) {
 		if len(p.colours) < 2 {
 			t.Errorf("%s: need 2 colours", name)
 		}
-		all := append(append([]colour{}, p.colours...), fallback)
+		all := append(append([]colour{}, p.colours...), fallback, noAnswer)
 		for i, c := range all {
 			if r := ratio(c.BG, c.FG); r < 4.5 {
 				t.Errorf("%s colour %d: text contrast %.2f < 4.5", name, i, r)
 			}
 		}
 		if r := ratio(p.colours[0].BG, p.colours[1].BG); r < 1.8 {
-			t.Errorf("%s: colours too close, ratio %.2f", name, r)
+			t.Errorf("%s: first two colours too close, ratio %.2f", name, r)
+		}
+		if len(p.colours) < 3 {
+			t.Errorf("%s: need 3 colours for a rolling-update surge", name)
+		}
+		for i := range p.colours {
+			if p.colours[i].BG == fallback.BG || p.colours[i].BG == noAnswer.BG {
+				t.Errorf("%s colour %d equals the fallback or no-answer colour", name, i)
+			}
+			for j := i + 1; j < len(p.colours); j++ {
+				if p.colours[i].BG == p.colours[j].BG {
+					t.Errorf("%s: colours %d and %d are equal", name, i, j)
+				}
+			}
+		}
+		if fallback.BG == noAnswer.BG {
+			t.Error("fallback must differ from the no-answer colour")
 		}
 	}
 	// ocean is cool (blue above red), sunset is warm (red above blue)
@@ -151,7 +167,7 @@ func TestPaletteContrastAndCharacter(t *testing.T) {
 
 func TestColourForFallback(t *testing.T) {
 	p := palettes["ocean"]
-	for _, i := range []int{-1, 2, 3, 99} {
+	for _, i := range []int{-1, 4, 5, 99} {
 		if p.colourFor(i) != fallback {
 			t.Errorf("index %d must use the fallback", i)
 		}
@@ -168,7 +184,7 @@ func TestPodColourBySortedOrder(t *testing.T) {
 		for i, p := range order {
 			res = append(res, result{d: tileData{ID: i, Pod: p}})
 		}
-		return assemble(palettes["ocean"], res)
+		return assemble(palettes["ocean"], res, newColourAssigner())
 	}
 	a := mk([]string{"r-zzz", "r-aaa", "r-zzz", "r-aaa"})
 	b := mk([]string{"r-aaa", "r-zzz", "r-aaa", "r-zzz"})
@@ -189,14 +205,22 @@ func TestPodColourBySortedOrder(t *testing.T) {
 	if strings.Join(a.Pods, ",") != "r-aaa,r-zzz" {
 		t.Errorf("pods not sorted unique: %v", a.Pods)
 	}
-	// a third pod gets the fallback
-	c := assemble(palettes["ocean"], []result{{d: tileData{Pod: "a"}}, {d: tileData{Pod: "b"}}, {d: tileData{Pod: "c"}}})
-	if c.Tiles[2].Colour != fallback.BG {
-		t.Errorf("third pod colour %s, want fallback", c.Tiles[2].Colour)
+	// a third pod gets its own colour, not the fallback and not the no-answer colour
+	c := assemble(palettes["ocean"], []result{{d: tileData{Pod: "a"}}, {d: tileData{Pod: "b"}}, {d: tileData{Pod: "c"}}}, newColourAssigner())
+	if c.Tiles[2].Colour == fallback.BG || c.Tiles[2].Colour == noAnswer.BG {
+		t.Errorf("third pod colour %s, want a palette colour", c.Tiles[2].Colour)
+	}
+	// a pod beyond the palette gets the fallback
+	var many []result
+	for _, n := range []string{"a", "b", "c", "d", "e"} {
+		many = append(many, result{d: tileData{Pod: n}})
+	}
+	if m := assemble(palettes["ocean"], many, newColourAssigner()); m.Tiles[4].Colour != fallback.BG {
+		t.Errorf("fifth pod colour %s, want fallback", m.Tiles[4].Colour)
 	}
 	// the same pod changes colour when the palette changes
-	d := assemble(palettes["sunset"], []result{{d: tileData{Pod: "a"}}})
-	e := assemble(palettes["ocean"], []result{{d: tileData{Pod: "a"}}})
+	d := assemble(palettes["sunset"], []result{{d: tileData{Pod: "a"}}}, newColourAssigner())
+	e := assemble(palettes["ocean"], []result{{d: tileData{Pod: "a"}}}, newColourAssigner())
 	if d.Tiles[0].Colour == e.Tiles[0].Colour {
 		t.Error("palette change must change the colour")
 	}
@@ -295,8 +319,8 @@ func TestFanOutPerCallTimeout(t *testing.T) {
 			t.Fatal("slow call must fail")
 		}
 	}
-	out := assemble(palettes["ocean"], res)
-	if len(out.Pods) != 0 || out.Tiles[0].OK || out.Tiles[0].Colour != fallback.BG {
+	out := assemble(palettes["ocean"], res, newColourAssigner())
+	if len(out.Pods) != 0 || out.Tiles[0].OK || out.Tiles[0].Colour != noAnswer.BG {
 		t.Errorf("failed tiles must be marked: %+v", out.Tiles[0])
 	}
 }
@@ -591,5 +615,111 @@ func TestPulseSurvivesFailingRenderer(t *testing.T) {
 	// unreachable renderer: pulseOnce returns an error, no panic
 	if _, err := pulseOnce(context.Background(), newNoKeepAliveClient(), "http://127.0.0.1:1"); err == nil {
 		t.Error("want error for closed port")
+	}
+}
+
+func TestColoursStickyAcrossRollingUpdate(t *testing.T) {
+	p := palettes["ocean"]
+	a := newColourAssigner()
+	rs := func(pods ...string) []result {
+		var r []result
+		for _, n := range pods {
+			r = append(r, result{d: tileData{Pod: n}})
+		}
+		return r
+	}
+	col := func(r *tilesResp, pod string) string {
+		for _, l := range r.Legend {
+			if l.Pod == pod {
+				return l.Colour
+			}
+		}
+		return ""
+	}
+	r1 := assemble(p, rs("m", "z"), a)
+	cm, cz := col(r1, "m"), col(r1, "z")
+	// a new pod sorts before both: the survivors keep their colours
+	r2 := assemble(p, rs("a", "m", "z"), a)
+	if col(r2, "m") != cm || col(r2, "z") != cz {
+		t.Errorf("survivor colour changed: %+v", r2.Legend)
+	}
+	ca := col(r2, "a")
+	if ca == cm || ca == cz || ca == fallback.BG || ca == noAnswer.BG {
+		t.Errorf("new pod colour %s clashes", ca)
+	}
+	// an old pod leaves: the other keeps its colour, and the freed colour is reused
+	r3 := assemble(p, rs("a", "z"), a)
+	if col(r3, "a") != ca || col(r3, "z") != cz {
+		t.Errorf("colours changed after a pod left: %+v", r3.Legend)
+	}
+	r4 := assemble(p, rs("a", "b", "z"), a)
+	if col(r4, "b") != cm {
+		t.Errorf("freed colour not reused: %+v", r4.Legend)
+	}
+}
+
+func TestLogEndpointCooldownAndBound(t *testing.T) {
+	src := &fakeSource{}
+	h := newWebHandler(palettes["ocean"], src)
+	var wg sync.WaitGroup
+	for i := 0; i < 200; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, httptest.NewRequest("GET", "/api/tiles/3/log", nil))
+			if rec.Code != 200 || strings.TrimSpace(rec.Body.String()) != `{"logged":true}` {
+				t.Errorf("log: %d %q", rec.Code, rec.Body)
+			}
+		}()
+	}
+	wg.Wait()
+	if n := src.calls.Load(); n != 1 {
+		t.Errorf("200 log requests for one tile made %d renderer calls, want 1", n)
+	}
+	// another tile is not blocked by the first
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest("GET", "/api/tiles/4/log", nil))
+	if src.calls.Load() != 2 {
+		t.Errorf("tile 4 log not forwarded: %d calls", src.calls.Load())
+	}
+}
+
+func TestCooldownWindow(t *testing.T) {
+	now := time.Unix(100, 0)
+	c := newCooldown(time.Second, func() time.Time { return now })
+	if !c.allow(1) || c.allow(1) || !c.allow(2) {
+		t.Error("first call per tile passes, the second is skipped")
+	}
+	now = now.Add(1100 * time.Millisecond)
+	if !c.allow(1) {
+		t.Error("call after the window must pass")
+	}
+}
+
+func TestLogPathSharesSemaphore(t *testing.T) {
+	src := &fakeSource{delay: 300 * time.Millisecond}
+	h := newWebHandler(palettes["ocean"], src)
+	var wg sync.WaitGroup
+	for i := 0; i < numTiles; i++ { // distinct tiles: the cooldown does not skip them
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", fmt.Sprintf("/api/tiles/%d/log", i), nil))
+		}(i)
+	}
+	wg.Wait()
+	if m := src.max.Load(); m > maxFanOut {
+		t.Errorf("log path ran %d renderer calls at once, bound is %d", m, maxFanOut)
+	}
+}
+
+func TestPollScript(t *testing.T) {
+	s := string(indexHTML)
+	if strings.Contains(s, "setInterval") {
+		t.Error("poll must chain setTimeout after each response, not setInterval")
+	}
+	if strings.Contains(s, `indexOf("could not")`) || !strings.Contains(s, "pollError") {
+		t.Error("the error banner must clear by an error flag")
 	}
 }
