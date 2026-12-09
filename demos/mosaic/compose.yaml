@@ -1,0 +1,27 @@
+# To see a release change: edit PALETTE to sunset and run `mctl up --preview`,
+# then `mctl app promote N`, then `mctl app rollback M`.
+name: mosaic
+x-skipper:
+  public: web
+services:
+  web:
+    # not published yet: pin by digest after the publish workflow builds 0.1.0
+    image: ghcr.io/multicloud/skipper-mosaic:0.1.0
+    command: ["web"]
+    ports:
+      - target: 8000
+    environment:
+      RENDERER_URL: http://renderer:8081
+      PALETTE: ocean
+  renderer:
+    image: ghcr.io/multicloud/skipper-mosaic:0.1.0
+    command: ["renderer"]
+    expose:
+      - "8081"
+    deploy:
+      replicas: 2
+  pulse:
+    image: ghcr.io/multicloud/skipper-mosaic:0.1.0
+    command: ["pulse"]
+    environment:
+      RENDERER_URL: http://renderer:8081

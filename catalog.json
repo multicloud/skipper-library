@@ -40,6 +40,21 @@
       "path": "demos/mcp-toolbox"
     },
     {
+      "name": "mosaic",
+      "kind": "demo",
+      "pitch": "A page of live tiles, coloured by the pod that drew each. Change the release and watch the colours change.",
+      "compose": "demos/mosaic/compose.yaml",
+      "services": [
+        "web",
+        "renderer",
+        "pulse"
+      ],
+      "secrets": [],
+      "public_service": "web",
+      "port": 8000,
+      "path": "demos/mosaic"
+    },
+    {
       "name": "fastapi-starter",
       "kind": "starter",
       "pitch": "A small FastAPI service with a health check and in-memory CRUD, ready to deploy.",

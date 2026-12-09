@@ -1,0 +1,1 @@
+See [AGENTS.md](AGENTS.md). Deploy with `mctl up -f compose.yaml`. No secret is needed. The colour comes from the `web` service: change `PALETTE` there. Test with `go vet ./... && go test -race -count=1 ./...`.

@@ -1,0 +1,9 @@
+tests
+smoke.sh
+*.md
+entry.json
+compose.yaml
+compose.local.yaml
+*_test.go
+mosaic
+.git
