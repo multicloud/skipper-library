@@ -4,7 +4,7 @@ A small API with the Go standard library only. It has `GET /healthz`, `GET /`, a
 
 ## Deploy
 
-The image `ghcr.io/multicloud/skipper-go-starter:0.1.0` is not published yet. Publish your own image first (see below), or wait for the publish.
+`compose.yaml` pins the public image `ghcr.io/multicloud/skipper-go-starter:0.1.0` by digest. To run your own code, publish your own image first (see below).
 
 1. Run `mctl up --pool <pool>` in this directory. It uses `compose.yaml`.
 2. Keep the app name short. A deleted host name never returns on that pool.
@@ -58,9 +58,8 @@ The platform never builds images. You build and publish them.
 
 ## Not verified
 
-Proven locally on one machine (Docker, arm64 host, amd64 cross-build): the Go tests with `-race`, the image build and its user `10001:10001`, and `smoke.sh` against one container.
+Proven locally on one machine (Docker, arm64 host, amd64 cross-build): the Go tests with `-race`, the image build and its user `10001:10001`, and `smoke.sh` against one container. The image `ghcr.io/multicloud/skipper-go-starter:0.1.0` is public (linux/amd64, linux/arm64). `compose.yaml` pins it by digest.
 
-- UNVERIFIED: the image `ghcr.io/multicloud/skipper-go-starter:0.1.0` is not published. `compose.yaml` has no digest yet.
 - UNVERIFIED: the Skipper compose check and a live run on Skipper.
 
 ## Agent kit

@@ -70,9 +70,8 @@ To run both services locally, copy `compose.yaml` to a temporary folder. Change 
 
 ## Not verified
 
-Proven locally on one machine (Docker, arm64 host, amd64 cross-build): the Go tests with `-race`, the image build and its user `10001:10001`, standalone `smoke.sh`, and a local compose run with `web` and `prober`.
+Proven locally on one machine (Docker, arm64 host, amd64 cross-build): the Go tests with `-race`, the image build and its user `10001:10001`, standalone `smoke.sh`, and a local compose run with `web` and `prober`. The image `ghcr.io/multicloud/skipper-lookout:0.1.0` is public (linux/amd64, linux/arm64). `compose.yaml` pins it by digest.
 
-- UNVERIFIED: the image `ghcr.io/multicloud/skipper-lookout:0.1.0` is not published. `compose.yaml` has no digest yet.
 - UNVERIFIED: the Skipper compose check, and any deploy on Skipper.
 - UNVERIFIED: on Skipper, that `web` reaches `prober` by name, and that `prober` has outbound access to your URLs.
 - UNVERIFIED: the output of `mctl app logs --service prober` on Skipper.

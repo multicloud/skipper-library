@@ -5,15 +5,14 @@ x-skipper:
   public: web
 services:
   web:
-    # not published yet: pin by digest after the publish workflow builds 0.1.0
-    image: ghcr.io/multicloud/skipper-lookout:0.1.0
+    image: ghcr.io/multicloud/skipper-lookout:0.1.0@sha256:ed8bc1ab58dc856ab7f43ad4f189329ffbfa2c72a2e8cd85ad0f3f65d2c2ca8f
     command: ["web"]
     ports:
       - target: 8000
     environment:
       PROBER_URL: http://prober:8081
   prober:
-    image: ghcr.io/multicloud/skipper-lookout:0.1.0
+    image: ghcr.io/multicloud/skipper-lookout:0.1.0@sha256:ed8bc1ab58dc856ab7f43ad4f189329ffbfa2c72a2e8cd85ad0f3f65d2c2ca8f
     command: ["prober"]
     expose:
       - "8081"
