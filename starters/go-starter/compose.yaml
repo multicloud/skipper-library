@@ -1,7 +1,6 @@
 name: go-starter
 services:
   api:
-    # not published yet: pin by digest after the publish workflow builds 0.1.0
-    image: ghcr.io/multicloud/skipper-go-starter:0.1.0
+    image: ghcr.io/multicloud/skipper-go-starter:0.1.0@sha256:77bb04156bfd2c930c38865235f88e778a4ad2b13fccfcda01d7636ef2ef0589
     ports:
       - target: 8000
