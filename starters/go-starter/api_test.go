@@ -208,3 +208,10 @@ func TestLimitUnderConcurrency(t *testing.T) {
 	expect(t, "DELETE", u+"/items/"+strconv.Itoa(items[0].ID), "", 204, "")
 	expect(t, "POST", u+"/items", `{"name":"a"}`, 201, `"id":21`)
 }
+
+func TestParseItemRejectsInvalidUTF8(t *testing.T) {
+	_, problems := parseItem([]byte("{\"name\":\"a\xff\"}"))
+	if len(problems) != 1 || problems[0].Type != "json_invalid" {
+		t.Fatalf("problems = %+v", problems)
+	}
+}

@@ -158,7 +158,7 @@ func parseItem(body []byte) (item, []fieldError) {
 	if len(body) == 0 {
 		return item{}, []fieldError{{"missing", at, "Field required"}}
 	}
-	if !json.Valid(body) {
+	if !utf8.Valid(body) || !json.Valid(body) {
 		return item{}, []fieldError{{"json_invalid", at, "JSON decode error"}}
 	}
 	var fields map[string]json.RawMessage

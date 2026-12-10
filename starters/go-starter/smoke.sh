@@ -21,6 +21,8 @@ fi
 [ "$status" = 201 ] || fail "create: $status $created"
 id=$(printf '%s' "$created" | sed -n 's/.*"id":\([0-9]*\).*/\1/p')
 [ -n "$id" ] || fail "create: $created"
+# Do not leave the item in the public store when a later check fails.
+trap 'curl -sS --max-time 10 -o /dev/null -X DELETE "$BASE_URL/items/$id" || true' EXIT
 curl -fsS --max-time 10 "$BASE_URL/items/$id" | grep -q '"smoke"' || fail "read item $id"
 curl -fsS --max-time 10 "$BASE_URL/items" | grep -q "\"id\":$id[,}]" || fail "list without item $id"
 [ "$(post -o /dev/null -w '%{http_code}' -d '{"name":""}')" = 422 ] || fail "empty name is not 422"

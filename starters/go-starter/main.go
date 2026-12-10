@@ -30,7 +30,7 @@ func main() {
 		slog.Error("server failed", "error", err)
 		os.Exit(1)
 	case <-ctx.Done():
-		sctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		sctx, cancel := context.WithTimeout(context.Background(), 20*time.Second) // longer than WriteTimeout
 		defer cancel()
 		if err := srv.Shutdown(sctx); err != nil {
 			slog.Error("shutdown failed", "error", err)
