@@ -63,7 +63,7 @@ function render(d) {
     list.appendChild(li);
   });
   document.getElementById("summary").textContent = d.targets.length === 0 ? "No URL is configured. Set PROBE_URLS." :
-    up + " up, " + down + " down, " + d.targets.length + " in total. A check round every " + d.interval_seconds +
+    up + " up, " + down + " down, " + d.targets.length + " in total. A pause between check rounds of " + d.interval_seconds +
     " s. History starts at " + d.started_at + ".";
 }
 function banner(text) {

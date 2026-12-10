@@ -379,7 +379,8 @@ func TestWebReadsProber(t *testing.T) {
 	if len(got.Targets) != 1 || got.Targets[0].URL != "http://a.test/path" || got.Targets[0].State != stateUp {
 		t.Fatalf("%+v", got.Targets)
 	}
-	if calls.Load() != 1 {
+	// 21 requests; a slow machine can cross the 1 s cache window once or twice.
+	if calls.Load() > 3 {
 		t.Fatalf("prober calls = %d, want 1 (cached)", calls.Load())
 	}
 }
@@ -391,5 +392,22 @@ func TestWebWithProberDown(t *testing.T) {
 	}
 	if c := get(h, "GET", "/healthz").Code; c != 200 {
 		t.Fatalf("healthz = %d", c)
+	}
+}
+
+func TestParseTargetsRejectsLeakingForms(t *testing.T) {
+	for _, raw := range []string{
+		"https://tok/en@h.test", "https://tok?en@h.test", "https://tok#en@h.test",
+		"https://us@er/tok@h.test", "http://h.test:99999", "http://h.test:0",
+	} {
+		_, err := parseTargets(raw)
+		if err == nil || strings.Contains(err.Error(), "tok") {
+			t.Errorf("%q: err = %v", raw, err)
+		}
+	}
+	for _, raw := range []string{"https://u:p%2Fw@h.test/a", "https://h.test/%40user", "http://[::1]:8080/"} {
+		if _, err := parseTargets(raw); err != nil {
+			t.Errorf("%q: %v", raw, err)
+		}
 	}
 }

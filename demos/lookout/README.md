@@ -33,6 +33,8 @@ The page is public and has no login. It and the logs show the scheme, host and p
 - The status line decides. The prober reads at most 64 KiB of the body.
 - The prober sends `GET` with a 5 s timeout, at most 4 at once. It waits 30 s after one round before the next.
 
+The page and the logs show each URL without its user, password, query and fragment. Two URLs that differ only there look the same. Write an `@` in a path as `%40`.
+
 ## History
 
 The state is in the memory of `prober` (in standalone mode: of `web`). Each URL keeps its last 30 results. **A restart of `prober` deletes the history.** Do not expect the history to survive a release. There is no database and no volume.

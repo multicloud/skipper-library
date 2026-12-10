@@ -31,6 +31,18 @@ func parseTargets(raw string) ([]target, error) {
 		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" || u.Opaque != "" {
 			return nil, fmt.Errorf("PROBE_URLS entry %d is not an http or https URL with a host", len(out)+1)
 		}
+		// A "/", "?" or "#" that is not encoded in a password ends the host early. The rest of
+		// the password would then be shown and logged, so refuse an "@" after the host.
+		rest := s[strings.Index(s, ":")+1:]
+		rest = strings.TrimPrefix(rest, "//")
+		if i := strings.IndexAny(rest, "/?#"); i >= 0 && strings.Contains(rest[i:], "@") {
+			return nil, fmt.Errorf("PROBE_URLS entry %d has an @ after the host; write it as %%40, and encode / ? # in a password", len(out)+1)
+		}
+		if port := u.Port(); port != "" {
+			if p, err := strconv.Atoi(port); err != nil || p < 1 || p > 65535 {
+				return nil, fmt.Errorf("PROBE_URLS entry %d has a port outside 1 to 65535", len(out)+1)
+			}
+		}
 		out = append(out, target{probe: u, shown: sanitize(u)})
 	}
 	return out, nil
