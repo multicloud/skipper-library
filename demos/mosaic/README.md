@@ -78,9 +78,8 @@ To run all three services locally, copy `compose.yaml` to a temporary folder. Ch
 
 ## Not verified
 
-Proven locally on one machine (Docker, arm64 host, amd64 cross-build): the Go tests with `-race`, the image build and its user `10001:10001`, standalone `smoke.sh`, and a local compose run with two renderer replicas.
+Proven locally on one machine (Docker, arm64 host, amd64 cross-build): the Go tests with `-race`, the image build and its user `10001:10001`, standalone `smoke.sh`, and a local compose run with two renderer replicas. The image `ghcr.io/multicloud/skipper-mosaic:0.1.0` is public (linux/amd64, linux/arm64). `compose.yaml` pins it by digest.
 
-- The image `ghcr.io/multicloud/skipper-mosaic:0.1.0` is public (linux/amd64, linux/arm64). `compose.yaml` pins it by digest.
 - UNVERIFIED: on Skipper, preview, promote and rollback, and the colour change after each.
 - UNVERIFIED: on Skipper, that the 2 replicas share the calls from `web` (a new connection per call is the design, not a proof).
 - UNVERIFIED: the `pulse` worker on Skipper, and `mctl app logs --service renderer` output.
