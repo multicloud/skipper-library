@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lookout</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; padding: 16px; font: 16px/1.4 system-ui, sans-serif; background: #fafafa; color: #111; }
+  @media (prefers-color-scheme: dark) { body { background: #121212; color: #eee; } }
+  main { max-width: 760px; }
+  h1 { margin: 0 0 4px; font-size: 1.4rem; }
+  .meta { margin: 0 0 12px; font-size: 0.95rem; }
+  #banner { padding: 10px; border-radius: 6px; background: #b71c1c; color: #fff; }
+  #targets { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+  #targets li { border: 1px solid #8888; border-radius: 6px; padding: 10px; }
+  .state { display: inline-block; min-width: 5.5em; margin-right: 8px; padding: 2px 8px; border-radius: 4px;
+    text-align: center; font-weight: 700; background: #555; color: #fff; }
+  .state.up { background: #1b5e20; }
+  .state.down { background: #b71c1c; }
+  .url { font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
+  .detail { margin: 6px 0 4px; font-size: 0.85rem; }
+  .history { display: flex; gap: 2px; height: 14px; }
+  .history span { width: 8px; background: #2e7d32; }
+  .history span.down { background: #c62828; height: 7px; align-self: flex-end; }
+  footer { margin-top: 16px; font-size: 0.85rem; }
+</style>
+</head>
+<body>
+<main>
+<h1>Lookout</h1>
+<p class="meta" id="summary">Loading...</p>
+<p id="banner" role="alert" hidden></p>
+<ul id="targets" aria-label="Probed URLs"></ul>
+<footer>A 2xx or 3xx answer counts as up. Redirects are not followed. History is in memory: a restart of the prober deletes it.</footer>
+</main>
+<script>
+"use strict";
+function el(tag, cls, text) {
+  var e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function render(d) {
+  var up = 0, down = 0;
+  var list = document.getElementById("targets");
+  while (list.firstChild) list.removeChild(list.firstChild);
+  d.targets.forEach(function (t) {
+    if (t.state === "up") up++;
+    if (t.state === "down") down++;
+    var li = el("li");
+    li.appendChild(el("span", "state " + t.state, t.state));
+    li.appendChild(el("span", "url", t.url));
+    var info = t.state === "pending" ? "not checked yet" :
+      t.detail + (t.code ? " " + t.code : "") + ", " + t.latency_ms + " ms, checked " + t.checked_at + ", " + t.state + " since " + t.since;
+    li.appendChild(el("div", "detail", info));
+    var h = el("div", "history");
+    h.setAttribute("role", "img");
+    h.setAttribute("aria-label", t.history.filter(Boolean).length + " of the last " + t.history.length + " checks were up");
+    t.history.forEach(function (ok) { h.appendChild(el("span", ok ? "" : "down")); });
+    li.appendChild(h);
+    list.appendChild(li);
+  });
+  document.getElementById("summary").textContent = d.targets.length === 0 ? "No URL is configured. Set PROBE_URLS." :
+    up + " up, " + down + " down, " + d.targets.length + " in total. A check round every " + d.interval_seconds +
+    " s. History starts at " + d.started_at + ".";
+}
+function banner(text) {
+  var b = document.getElementById("banner");
+  b.textContent = text;
+  b.hidden = text === "";
+}
+function next() { setTimeout(poll, 5000); }
+function poll() {
+  fetch("/api/status", { cache: "no-store", signal: AbortSignal.timeout ? AbortSignal.timeout(10000) : undefined })
+    .then(function (r) { if (!r.ok) throw new Error("status " + r.status); return r.json(); })
+    .then(function (d) { render(d); banner(""); next(); })
+    .catch(function () { banner("The page cannot get the status. The list can be old. It tries again."); next(); });
+}
+poll();
+</script>
+</body>
+</html>
