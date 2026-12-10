@@ -1,0 +1,13 @@
+{
+  "name": "lookout",
+  "kind": "demo",
+  "pitch": "A status page that probes your URLs. A private prober checks them and the public page shows up or down.",
+  "compose": "compose.yaml",
+  "services": ["web", "prober"],
+  "secrets": [],
+  "public_service": "web",
+  "port": 8000,
+  "ci_env": {
+    "PROBE_URLS": "http://127.0.0.1:8000/healthz,http://127.0.0.1:1/"
+  }
+}

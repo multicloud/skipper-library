@@ -1,0 +1,21 @@
+# To probe your own URLs, edit PROBE_URLS (comma separated, http or https, at most 20).
+# The page is public and shows each URL with its path: do not put a secret in a path.
+name: lookout
+x-skipper:
+  public: web
+services:
+  web:
+    # not published yet: pin by digest after the publish workflow builds 0.1.0
+    image: ghcr.io/multicloud/skipper-lookout:0.1.0
+    command: ["web"]
+    ports:
+      - target: 8000
+    environment:
+      PROBER_URL: http://prober:8081
+  prober:
+    image: ghcr.io/multicloud/skipper-lookout:0.1.0
+    command: ["prober"]
+    expose:
+      - "8081"
+    environment:
+      PROBE_URLS: https://example.com,https://does-not-exist.invalid
