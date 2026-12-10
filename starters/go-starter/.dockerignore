@@ -1,0 +1,7 @@
+.git
+*_test.go
+go-starter
+smoke.sh
+*.md
+entry.json
+compose.yaml

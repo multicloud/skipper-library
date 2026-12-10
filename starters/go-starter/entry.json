@@ -1,0 +1,10 @@
+{
+  "name": "go-starter",
+  "kind": "starter",
+  "pitch": "A small Go standard library service with a health check and in-memory CRUD, ready to deploy.",
+  "compose": "compose.yaml",
+  "services": ["api"],
+  "secrets": [],
+  "public_service": "api",
+  "port": 8000
+}
