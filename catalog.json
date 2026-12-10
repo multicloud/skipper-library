@@ -68,6 +68,19 @@
       "path": "starters/fastapi-starter"
     },
     {
+      "name": "go-starter",
+      "kind": "starter",
+      "pitch": "A small Go standard library service with a health check and in-memory CRUD, ready to deploy.",
+      "compose": "starters/go-starter/compose.yaml",
+      "services": [
+        "api"
+      ],
+      "secrets": [],
+      "public_service": "api",
+      "port": 8000,
+      "path": "starters/go-starter"
+    },
+    {
       "name": "agentgateway-terraform-mcp",
       "kind": "blueprint",
       "pitch": "A public, API-key protected MCP endpoint for Terraform registry lookups. agentgateway fronts a private HashiCorp Terraform MCP server.",
