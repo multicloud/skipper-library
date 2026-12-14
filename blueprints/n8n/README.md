@@ -147,7 +147,7 @@ skipper up --pool <pool>
 skipper logs --tail 100
 ```
 
-`skipper up` waits and prints the URL. The first URL can take some minutes (DNS record and certificate). On the first start, n8n creates its tables. This takes a few minutes, or more than 20 minutes if the database is far from the pool. n8n is not ready until it ends.
+`skipper up` waits and prints the URL. The first URL can take some minutes (DNS record and certificate). On the first start, n8n creates its tables. This can take more than 20 minutes. n8n is not ready until it ends.
 
 Wait until n8n is ready. Do not continue to step 6 before this command prints `ALL PASS`:
 
@@ -226,7 +226,7 @@ The `blueprints (ubuntu-24.04)` job starts this compose file with PostgreSQL and
 This compose file, unchanged, on a hosted pool (gVisor), with a Supabase Free database in `us-east-1` through the session pooler with TLS verification. The app address was in AWS Hyderabad, India.
 
 - `create database n8n` worked, and n8n used that database.
-- The first start created the tables in more than 20 minutes. `/healthz/readiness` returned 503 until the end.
+- The first start took more than 20 minutes to create the tables. We deployed a second time during that time. `/healthz/readiness` returned 503 until the end. We did not measure why it was slow.
 - Then `smoke.sh` passed, and the owner account existed.
 
 ## Good to know
