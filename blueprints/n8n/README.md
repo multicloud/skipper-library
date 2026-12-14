@@ -6,7 +6,7 @@
 
 > **The owner account comes from your secrets.** The URL is public, so the start fails without them. No visitor can claim a new instance.
 
-Status: tested with local containers (arm64) and in CI (amd64).
+Status: tested with local containers (arm64), in CI (amd64) and once on a hosted Skipper pool with Supabase.
 
 ## License
 
@@ -15,7 +15,7 @@ n8n uses the [Sustainable Use License](https://github.com/n8n-io/n8n/blob/master
 ## Deploy
 
 1. Create an empty PostgreSQL database named `n8n` that your pool can reach. The connection uses TLS on port 5432. [Example with Supabase](#example-supabase-step-by-step).
-2. Store the secrets. Each command asks for the value:
+2. Store the secrets. Each command asks for the value. If your organization has its own pool, add `--pool <pool>` to each command until the first release:
 
    ```bash
    skipper secret set DB_POSTGRESDB_HOST
@@ -76,7 +76,7 @@ n8n does not use the Supabase Data API. You can turn it off.
 ### 2. Copy the connection string and the certificate
 
 1. In the project, click **Connect**, then **Direct**, then **Session pooler**. Copy the connection string as it is.
-2. Open **Database settings**, section **SSL Configuration**, and download the certificate (`prod-ca-2021.crt`).
+2. Open **Database settings**, section **SSL Configuration**, and download the certificate (`prod-ca-2021.crt`) to your `Downloads` folder.
 
 Run the next command, paste the connection string and press Enter. The input stays hidden.
 
