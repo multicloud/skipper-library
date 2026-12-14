@@ -14,6 +14,8 @@ services:
       DB_POSTGRESDB_USER: n8n
       DB_POSTGRESDB_PASSWORD: local-test-password
       DB_POSTGRESDB_SSL_ENABLED: "false"
+      # The local URL is plain HTTP, so the browser must accept the cookie without TLS.
+      N8N_SECURE_COOKIE: "false"
       N8N_ENCRYPTION_KEY: local-test-encryption-key-not-secret
       N8N_INSTANCE_OWNER_EMAIL: owner@example.com
       # bcrypt hash of "local-test-password"; "$$" is a literal "$" in compose
@@ -28,6 +30,6 @@ services:
       POSTGRES_PASSWORD: local-test-password
       POSTGRES_DB: n8n
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U n8n -d n8n"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U n8n -d n8n"]
       interval: 2s
       retries: 30

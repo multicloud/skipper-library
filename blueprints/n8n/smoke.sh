@@ -24,7 +24,7 @@ pass "/healthz/readiness -> 200 (database connected and migrated)"
 [ "$(code "$BASE_URL/healthz")" = "200" ] || fail "/healthz"
 pass "/healthz -> 200"
 
-settings="$(curl -sS --max-time 10 "$BASE_URL/rest/settings")" || fail "/rest/settings"
+settings="$(curl -sS --fail --max-time 10 "$BASE_URL/rest/settings")" || fail "/rest/settings"
 grep -q '"showSetupOnFirstLoad":false' <<<"$settings" || fail "no owner account: anyone with the URL can claim it"
 pass "the owner account exists"
 echo "ALL PASS"
