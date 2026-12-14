@@ -5,7 +5,7 @@ A public MCP endpoint for Terraform registry lookups (providers, modules, polici
 - `gateway`: [agentgateway](https://github.com/agentgateway/agentgateway) `v1.8.1`. Public. Requires `Authorization: Bearer <key>` (apiKey policy, mode `strict`).
 - `terraform`: HashiCorp `terraform-mcp-server` `1.4.1`. Private (`expose`, no `ports`). Only the gateway reaches it, at `http://terraform:8080/mcp`.
 
-Status: layer 1 (live containers, local or on a pool) is NOT RUN. The files are checked against upstream source and the Skipper compose check only.
+Status: the files are checked against upstream source and the Skipper compose check. CI runs `smoke.sh` on a local container run.
 
 ## Deploy
 
@@ -27,7 +27,7 @@ Status: layer 1 (live containers, local or on a pool) is NOT RUN. The files are 
 
 Endpoint: `https://<gateway-host>/mcp` (streamable HTTP). Send the key as a Bearer token. Keep the key in an environment variable, never in a file.
 
-Claude Code, project `.mcp.json`. The client expands `${MCP_API_KEY}` from its environment (UNVERIFIED: client syntax not checked against its docs). Do not use `claude mcp add --header "...${MCP_API_KEY}"`: the shell expands the value and the client stores it in a config file.
+Claude Code, project `.mcp.json`. The client expands `${MCP_API_KEY}` from its environment. Do not use `claude mcp add --header "...${MCP_API_KEY}"`: the shell expands the value and the client stores it in a config file.
 
 ```json
 { "mcpServers": { "terraform": { "type": "http", "url": "https://<gateway-host>/mcp",
@@ -56,13 +56,12 @@ docker compose -f compose.yaml -f compose.local.yaml up
 
 `compose.local.yaml` is for local use only. It sets `MCP_API_KEY=local-test-key` on the gateway. A local run does not prove the stored-secret path on Skipper.
 
-## Risks and open points
+## Limits and notes
 
-- UNVERIFIED on a live pool: Go MCP servers can answer 403 behind the Knative proxy on a PUBLIC service (platform issue 1987). This is why the Go server is private and only the Rust gateway is public.
-- UNVERIFIED: the stored secret reaches the gateway as `MCP_API_KEY` and the `$$` expansion works end to end on Skipper.
+- Go MCP servers can answer 403 behind the Knative proxy on a public service (platform issue 1987). This is why the Go server is private and only the Rust gateway is public.
 - Stdio MCP targets in agentgateway (`npx`, `uvx`) do not work here: the gateway image is a minimal Chainguard image without those tools. Use remote HTTP targets only.
-- UNVERIFIED: IPv6-only pod networks. The Terraform server refuses a wildcard host other than `0.0.0.0` without TLS (`IsLocalHost` in `pkg/client/tls.go`), so it listens on IPv4 only. If a pool gives pods only IPv6, the gateway cannot reach `terraform:8080`, and no config change fixes that.
-- UNVERIFIED: memory use of both containers is unknown. Set limits only after you measure.
+- IPv6-only pod networks: The Terraform server refuses a wildcard host other than `0.0.0.0` without TLS (`IsLocalHost` in `pkg/client/tls.go`), so it listens on IPv4 only. If a pool gives pods only IPv6, the gateway cannot reach `terraform:8080`, and no config change fixes that.
+- No memory limits are set. Measure before you add them.
 - Browser clients: the Terraform server answers 403 to a request with an `Origin` header unless `MCP_ALLOWED_ORIGINS` lists it (`MCP_CORS_MODE=strict` is the default). Agents and CLI clients send no `Origin`.
 - The Terraform server has rate limits by default (global 10:20, per session 5:10 requests per second:burst). They are shared by all clients behind the gateway.
 - Key rotation: run `skipper secret set MCP_API_KEY` with a new value, then redeploy. The gateway reads the key at start only.

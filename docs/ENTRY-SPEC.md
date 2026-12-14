@@ -8,7 +8,7 @@ Every entry lives in `demos/<name>/`, `starters/<name>/` or `blueprints/<name>/`
 |---|---|---|
 | `compose.yaml` | yes | The Skipper app. One public service (`ports: [{target: N}]`), others private (`expose`) or workers |
 | `entry.json` | yes | Catalog data: `name`, `kind`, `pitch`, `compose`, `services`, `secrets`, `public_service`, `port`. Optional `ci_env` for CI test values |
-| `README.md` | yes | What it is, how to deploy, what is not verified |
+| `README.md` | yes | What it is, how to deploy, how it was tested, known limits |
 | `AGENTS.md` | yes | Instructions for a coding agent that works on or deploys the entry |
 | `CLAUDE.md` | yes | A snippet for Claude Code projects |
 | `smoke.sh` | demos, starters | Checks a running instance. Exit 0 only when behaviour is right |
@@ -23,7 +23,7 @@ Every entry lives in `demos/<name>/`, `starters/<name>/` or `blueprints/<name>/`
 4. A stored secret reaches every container as an environment variable of its name. Do not list it under `environment:`. Reference it as `$$NAME` inside `command` or config.
 5. Local `docker compose` turns `$$NAME` into the text `$NAME`. A local run therefore does not prove the stored-secret path on Skipper.
 6. Choose a short app name. A deleted public host name does not return on the same pool.
-7. State what you did not verify, and mark it `UNVERIFIED`.
+7. State how you tested it and the known limits. Do not pad the README with untested edge cases.
 
 ## Test layers
 

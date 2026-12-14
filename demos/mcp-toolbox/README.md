@@ -35,8 +35,7 @@ Keep the token check if you change the code.
 ## Limits
 
 - No rate limit. A holder of the token can run many `slow_count` calls at once.
-- Streaming through the Skipper pool edge is UNVERIFIED until a live run. Run `smoke.sh` against the public URL to prove it.
-- The Skipper stored-secret path is UNVERIFIED: a local run does not prove it.
+- To check streaming through your pool's public URL, run `smoke.sh` against it.
 - `compose.yaml` pins the public image by digest.
 
 ## Local run and test

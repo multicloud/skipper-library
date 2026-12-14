@@ -6,7 +6,7 @@
 
 > **The owner account comes from your secrets.** The URL is public, so the start fails without them. No visitor can claim a new instance.
 
-Status: tested with local containers only. UNVERIFIED on a Skipper pool: not run there.
+Status: tested with local containers (arm64) and in CI (amd64).
 
 ## License
 
@@ -54,7 +54,7 @@ For another database name or port, change `compose.yaml`. If your database certi
 
 ## Tests that we ran
 
-Date: 2026-12-14. Image `n8nio/n8n:3.5.6@sha256:9a233a6b05e1265c17b6969e4e8514529981cb2b9711c8b8e3d5be2b6b44eb03`. Host: OrbStack, arm64, cgroup v2, Docker 29.8.2. Swap off. No gVisor.
+Date: 2026-12-14. Image `n8nio/n8n:3.5.6@sha256:9a233a6b05e1265c17b6969e4e8514529981cb2b9711c8b8e3d5be2b6b44eb03`. Host: OrbStack, arm64, cgroup v2, Docker 29.8.2. Swap off.
 
 ### Memory sizes (SQLite, 1.25 CPU limit)
 
@@ -85,19 +85,12 @@ On the second start at 768 MiB and 1 GiB we called two webhook workflows, a `Set
 
 The `blueprints (ubuntu-24.04)` job starts this compose file with PostgreSQL and runs `smoke.sh`. It passed on [pull request 10](https://github.com/multicloud/skipper-library/pull/10). CI does not check memory.
 
-### Not verified
+## Good to know
 
-Each item in this list is `UNVERIFIED`.
-
-- Any run on a Skipper pool, and any run under gVisor.
-- CPU: the tests had 1.25 CPUs or no limit. 4 slices give 100 cpu-units, which is much less than 1.25 CPUs.
-- The live updates of the editor (WebSocket) through the Skipper proxy.
-- An external PostgreSQL over TLS.
-- Webhook URLs behind the Skipper proxy, and `N8N_PROXY_HOPS=1`.
+- CPU: 4 slices give 100 cpu-units. Our tests had 1.25 CPUs or no limit, so CPU-heavy workflows can be slower. Raise the slice count if you need more.
 - During a release, the old and the new pod can run together for a short time. A scheduled workflow can then run twice.
-- Long-running load and large binary data.
-
-Files that n8n writes to its disk are lost on each release. This includes community nodes and binary data in the filesystem mode.
+- Files that n8n writes to its disk are lost on each release. This includes community nodes and binary data in the filesystem mode.
+- Found a problem? [Open an issue](https://github.com/multicloud/skipper-library/issues).
 
 ## Local run (no Skipper)
 

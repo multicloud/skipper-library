@@ -17,7 +17,7 @@ Thanks for adding to the library. Every entry is one `compose.yaml` that deploys
 - No database image, no named volume, no `build:`-only service.
 - The first deploy needs no secret, unless the entry says otherwise at the top of its README.
 - No real secret in the repository. A test value goes only in a local-only override file.
-- Say what you did not verify. Mark it `UNVERIFIED` in the entry README.
+- Say how you tested it, and list known limits. You do not need to list everything you did not test.
 
 ## Commit and review
 

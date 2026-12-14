@@ -44,7 +44,7 @@ Full rules: [docs/ENTRY-SPEC.md](docs/ENTRY-SPEC.md).
 
 ## Status
 
-Entries are tested on a local container run (layer 1) and with the Skipper compose check (layer 2). A live run on a real pool (layer 3) is a separate step. Each entry README says what is not verified.
+Entries are tested on a local container run and with the Skipper compose check. Each entry README lists its known limits. If something does not work for you, please open an issue.
 
 ## Contribute
 

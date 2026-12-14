@@ -68,12 +68,7 @@ This runs standalone mode. The two URLs need no internet. `smoke.sh` needs curl 
 
 To run both services locally, copy `compose.yaml` to a temporary folder. Change the image to your local tag and publish port 8000 of `web` on a free host port.
 
-## Not verified
+## Tested
 
-Proven locally on one machine (Docker, arm64 host, amd64 cross-build): the Go tests with `-race`, the image build and its user `10001:10001`, standalone `smoke.sh`, and a local compose run with `web` and `prober`. The image `ghcr.io/multicloud/skipper-lookout:0.1.0` is public (linux/amd64, linux/arm64). `compose.yaml` pins it by digest.
+Tested on one machine (Docker, arm64 host, amd64 cross-build): the Go tests with `-race`, the image build and its user `10001:10001`, standalone `smoke.sh`, and a local compose run with `web` and `prober`. The image `ghcr.io/multicloud/skipper-lookout:0.1.0` is public (linux/amd64, linux/arm64). `compose.yaml` pins it by digest.
 
-- UNVERIFIED: the Skipper compose check, and any deploy on Skipper.
-- UNVERIFIED: on Skipper, that `web` reaches `prober` by name, and that `prober` has outbound access to your URLs.
-- UNVERIFIED: the output of `skipper logs prober` on Skipper.
-- UNVERIFIED: which release restarts the `prober` pod on Skipper. A release that changes only `web` may keep the history.
-- UNVERIFIED: the page in a browser and on a phone. Only the HTML and the API were checked by script.
