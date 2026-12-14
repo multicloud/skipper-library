@@ -1,6 +1,6 @@
 # Public MCP gateway (agentgateway) in front of a private Terraform MCP server.
 #
-# Before the first deploy run:  mctl secret set MCP_API_KEY
+# Before the first deploy run:  skipper secret set MCP_API_KEY
 # The platform injects the stored secret into every container as the env var
 # MCP_API_KEY. This file must NOT define it under `environment:`.
 #

@@ -10,6 +10,6 @@ labels: bug
 
 **What you expected:**
 
-**What happened:** (paste the compose check output or `mctl logs` lines)
+**What happened:** (paste the compose check output or `skipper logs` lines)
 
 Do not paste secrets. Report vulnerabilities through SECURITY.md, not here.

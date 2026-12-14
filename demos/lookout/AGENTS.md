@@ -15,9 +15,9 @@
 ## Deploy
 
 1. Set `PROBE_URLS` under `prober` in `compose.yaml`. Do not put a secret in it.
-2. Run `mctl up -f compose.yaml --pool <pool>`. Keep the app name short. No secret is needed.
+2. Run `skipper up -f compose.yaml --pool <pool>`. Keep the app name short. No secret is needed.
 3. Run `BASE_URL=https://<host> ./smoke.sh`. If all your URLs are up, add `EXPECT_DOWN=0`.
-4. Read the results with `mctl app logs --service prober`.
+4. Read the results with `skipper logs prober`.
 
 A restart of `prober` deletes the history. Do not expect it to survive a release.
 

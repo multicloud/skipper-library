@@ -9,8 +9,8 @@
 
 ## Deploy
 
-1. Ask the user to store the secret `TOOLBOX_TOKEN` (`mctl secret set`). Never type the value in a file, a command or a chat.
-2. Run `mctl up --pool <pool>`. Keep the app name short.
+1. Ask the user to store the secret `TOOLBOX_TOKEN` (`skipper secret set TOOLBOX_TOKEN`). Never type the value in a file, a command or a chat.
+2. Run `skipper up --pool <pool>`. Keep the app name short.
 3. Run `BASE_URL=https://<host> ./smoke.sh` with the token in `AGENT_TOKEN`. The user supplies it in the environment.
 
 The server refuses to start without the secret. If it is down, tell the user to store `TOOLBOX_TOKEN`.

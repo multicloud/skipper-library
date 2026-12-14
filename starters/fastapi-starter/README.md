@@ -4,7 +4,7 @@ A small Python API (FastAPI + uvicorn). It has `GET /healthz`, `GET /`, and in-m
 
 ## Deploy
 
-1. Run `mctl up --pool <pool>` in this directory. It uses `compose.yaml`.
+1. Run `skipper up --pool <pool>` in this directory. It uses `compose.yaml`.
 2. Keep the app name short. A deleted host name never returns on that pool.
 3. Run `BASE_URL=https://<your-host> ./smoke.sh` to check the result.
 
@@ -22,7 +22,7 @@ State is in memory. It is lost on each release and on each restart. Add a databa
 2. Test: `uv run --python 3.13 --with-requirements requirements.txt --with pytest --with httpx python -m pytest tests -q`
 3. Build and push (multi-arch): `docker buildx build --platform linux/amd64,linux/arm64 -t <registry>/<name>:<tag> --push .`
 4. Put the image digest in `compose.yaml` (`image: <registry>/<name>@sha256:...`).
-5. Run `mctl up --pool <pool>`.
+5. Run `skipper up --pool <pool>`.
 
 The platform never builds images. You build and publish them.
 

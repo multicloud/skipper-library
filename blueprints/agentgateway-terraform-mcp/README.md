@@ -13,12 +13,12 @@ Status: layer 1 (live containers, local or on a pool) is NOT RUN. The files are 
 
    ```bash
    openssl rand -hex 32          # copy the output
-   mctl secret set MCP_API_KEY   # paste when asked
+   skipper secret set MCP_API_KEY   # paste when asked
    ```
 
    If the secret does not exist, the gateway stops at start (agentgateway fails on an unset variable). It never starts open.
 
-2. Deploy: `mctl up --pool <pool>`
+2. Deploy: `skipper up --pool <pool>`
 3. Check: `KEY=<key> ./smoke.sh https://<gateway-host>`
 
 `compose.yaml` has no `environment:` entry for `MCP_API_KEY`. The platform injects every stored secret into every container as an env var of that name. The gateway config says `$$MCP_API_KEY` (compose escape for `$`); agentgateway expands `$MCP_API_KEY` from its own environment when it reads the config.
@@ -65,7 +65,7 @@ docker compose -f compose.yaml -f compose.local.yaml up
 - UNVERIFIED: memory use of both containers is unknown. Set limits only after you measure.
 - Browser clients: the Terraform server answers 403 to a request with an `Origin` header unless `MCP_ALLOWED_ORIGINS` lists it (`MCP_CORS_MODE=strict` is the default). Agents and CLI clients send no `Origin`.
 - The Terraform server has rate limits by default (global 10:20, per session 5:10 requests per second:burst). They are shared by all clients behind the gateway.
-- Key rotation: run `mctl secret set MCP_API_KEY` with a new value, then redeploy. The gateway reads the key at start only.
+- Key rotation: run `skipper secret set MCP_API_KEY` with a new value, then redeploy. The gateway reads the key at start only.
 - The config uses the `mcp:` short form of agentgateway. Its `mcp.port` field is marked deprecated upstream in favor of `gateways`, but still works at v1.8.1 (used by the upstream examples).
 - A public host name that you delete never comes back on a pool. Do not delete and recreate the gateway service if clients depend on the host name.
 

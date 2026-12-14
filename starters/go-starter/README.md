@@ -6,7 +6,7 @@ A small API with the Go standard library only. It has `GET /healthz`, `GET /`, a
 
 `compose.yaml` pins the public image `ghcr.io/multicloud/skipper-go-starter:0.1.0` by digest. To run your own code, publish your own image first (see below).
 
-1. Run `mctl up --pool <pool>` in this directory. It uses `compose.yaml`.
+1. Run `skipper up --pool <pool>` in this directory. It uses `compose.yaml`.
 2. Keep the app name short. A deleted host name never returns on that pool.
 3. Run `BASE_URL=https://<your-host> ./smoke.sh` to check the result.
 
@@ -52,7 +52,7 @@ State is in memory. It is lost on each release and on each restart. Each replica
 2. Test: `go vet ./... && go test -race -count=1 ./...`
 3. Build and push (multi-arch): `docker buildx build --platform linux/amd64,linux/arm64 -t <registry>/<name>:<tag> --push .`
 4. Put the image digest in `compose.yaml` (`image: <registry>/<name>@sha256:...`).
-5. Run `mctl up --pool <pool>`.
+5. Run `skipper up --pool <pool>`.
 
 The platform never builds images. You build and publish them.
 
