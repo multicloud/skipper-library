@@ -81,12 +81,15 @@ On the second start at 768 MiB and 1 GiB we called two webhook workflows, a `Set
 - With a missing secret the container exits with status 1 and names the secret.
 - The static Skipper compose check reports 0 stops and 0 notices. The slice count is 4. A hosted deploy also shows a notice for the image size.
 
+### On amd64 (CI)
+
+The `blueprints (ubuntu-24.04)` job starts this compose file with PostgreSQL and runs `smoke.sh`. It passed on [pull request 10](https://github.com/multicloud/skipper-library/pull/10). CI does not check memory.
+
 ### Not verified
 
 Each item in this list is `UNVERIFIED`.
 
 - Any run on a Skipper pool, and any run under gVisor.
-- amd64 (CI runs it on a pull request).
 - CPU: the tests had 1.25 CPUs or no limit. 4 slices give 100 cpu-units, which is much less than 1.25 CPUs.
 - The live updates of the editor (WebSocket) through the Skipper proxy.
 - An external PostgreSQL over TLS.
