@@ -14,19 +14,19 @@ n8n uses the [Sustainable Use License](https://github.com/n8n-io/n8n/blob/master
 
 ## Deploy
 
-1. Create an empty PostgreSQL database named `n8n` that your pool can reach. The connection uses TLS on port 5432.
+1. Create an empty PostgreSQL database named `n8n` that your pool can reach. The connection uses TLS on port 5432. [Example with Supabase](#example-supabase-step-by-step).
 2. Store the secrets. Each command asks for the value:
 
    ```bash
    skipper secret set DB_POSTGRESDB_HOST
    skipper secret set DB_POSTGRESDB_USER
    skipper secret set DB_POSTGRESDB_PASSWORD
-   skipper secret set N8N_ENCRYPTION_KEY   # make one with: openssl rand -hex 32
+   skipper secret set N8N_ENCRYPTION_KEY
    skipper secret set N8N_INSTANCE_OWNER_EMAIL
    skipper secret set N8N_INSTANCE_OWNER_PASSWORD_HASH
    ```
 
-   The last value is a bcrypt hash, not the password. This command asks for the password and prints the hash:
+   Make the encryption key with `openssl rand -hex 32`. The last value is a bcrypt hash, not the password. This command asks for the password and prints the hash:
 
    ```bash
    htpasswd -nBC 10 "" | tr -d ':\n' | sed 's/^\$2y/$2a/'
@@ -35,10 +35,10 @@ n8n uses the [Sustainable Use License](https://github.com/n8n-io/n8n/blob/master
    Keep a copy of `N8N_ENCRYPTION_KEY`. Without it, stored credentials are lost.
 3. Deploy: `skipper up --pool <pool>`
 4. Open the URL and sign in with your email and password.
-5. Store the URL for webhooks, then deploy again:
+5. Store the URL for webhooks (`https://<n8n-host>/`), then deploy again:
 
    ```bash
-   skipper secret set N8N_WEBHOOK_URL      # https://<n8n-host>/
+   skipper secret set N8N_WEBHOOK_URL
    skipper up --pool <pool>
    ```
 
@@ -47,6 +47,142 @@ n8n uses the [Sustainable Use License](https://github.com/n8n-io/n8n/blob/master
 n8n applies the owner email and hash on each start. You cannot change them in the n8n user interface. To change the password, store a new hash and deploy again.
 
 For another database name or port, change `compose.yaml`. If your database certificate is signed by a private authority, store its certificate as `DB_POSTGRESDB_SSL_CA`.
+
+## Example: Supabase, step by step
+
+This walkthrough uses a [Supabase](https://supabase.com) project as the database. A Free project is enough to try n8n.
+
+### Before you start
+
+- A Multicloud organization that you own, with a paid subscription (n8n needs 4 slices).
+- The Skipper CLI: `uv tool install multicloud-cli` (or `pipx install multicloud-cli`), then `mctl auth login`.
+- `psql`, `openssl` and `htpasswd`. On macOS: `brew install libpq`, then `export PATH="$(brew --prefix libpq)/bin:$PATH"`.
+- This folder: `git clone https://github.com/multicloud/skipper-library && cd skipper-library/blueprints/n8n`
+
+Run every command below in this folder, in the same terminal. `compose.yaml` gives the app its name, `n8n`.
+
+```bash
+export MULTICLOUD_ORG=<org-id>
+```
+
+### 1. Create the Supabase project
+
+1. Open the [Supabase dashboard](https://supabase.com/dashboard) and create a project, for example `n8n`.
+2. Choose a region near your pool.
+3. Set a database password and save it in your password manager.
+
+n8n does not use the Supabase Data API. You can turn it off.
+
+### 2. Copy the connection string and the certificate
+
+1. In the project, click **Connect**, then **Direct**, then **Session pooler**. Copy the connection string as it is.
+2. Open **Database settings**, section **SSL Configuration**, and download the certificate (`prod-ca-2021.crt`).
+
+Run the next command, paste the connection string and press Enter. The input stays hidden.
+
+```bash
+read -r -s DB_URL
+```
+
+Run the next command, type your database password and press Enter:
+
+```bash
+read -r -s PGPASSWORD
+```
+
+Then take the user and the host from the string:
+
+```bash
+export PGPASSWORD; rest=${DB_URL#*://}; export DB_USER=${rest%%:*}; rest=${rest##*@}; export DB_HOST=${rest%%:*}
+```
+
+Use the session pooler. The direct host (`db.<project-ref>.supabase.co`) has only an IPv6 address on a Free project. The transaction pooler (port 6543) is not for n8n.
+
+### 3. Create the database
+
+```bash
+export PGSSLMODE=verify-full PGSSLROOTCERT="$HOME/Downloads/prod-ca-2021.crt"
+psql "host=$DB_HOST port=5432 user=$DB_USER dbname=postgres" -c 'create database n8n'
+psql "host=$DB_HOST port=5432 user=$DB_USER dbname=n8n" -c 'select current_database()'
+```
+
+The second command must print `n8n`.
+
+### 4. Store the secrets
+
+No secret goes on a command line. `--pool` is needed only before the first release. If your organization has no pool of its own, you can leave it out, and the app goes to a hosted pool.
+
+```bash
+printf '%s' "$DB_HOST" | skipper secret set DB_POSTGRESDB_HOST --pool <pool>
+printf '%s' "$DB_USER" | skipper secret set DB_POSTGRESDB_USER --pool <pool>
+printf '%s' "$PGPASSWORD" | skipper secret set DB_POSTGRESDB_PASSWORD --pool <pool>
+skipper secret set DB_POSTGRESDB_SSL_CA --pool <pool> < "$PGSSLROOTCERT"
+unset DB_URL PGPASSWORD
+```
+
+The encryption key protects the credentials that you save in n8n. Make it once, keep the file in a safe place, and never change it:
+
+```bash
+[ -s "$HOME/n8n-encryption-key" ] || (umask 077 && openssl rand -hex 32 > "$HOME/n8n-encryption-key")
+skipper secret set N8N_ENCRYPTION_KEY --pool <pool> < "$HOME/n8n-encryption-key"
+```
+
+Your n8n sign-in. You do not need an account at n8n.io. These values create the owner of your own n8n: choose any email address of yours and a new password. The first command asks for your email. The second command asks for a new password twice and stores only its bcrypt hash:
+
+```bash
+skipper secret set N8N_INSTANCE_OWNER_EMAIL --pool <pool>
+htpasswd -nBC 10 "" | tr -d ':\n' | sed 's/^\$2y/$2a/' | skipper secret set N8N_INSTANCE_OWNER_PASSWORD_HASH --pool <pool>
+```
+
+Check the names (there must be seven):
+
+```bash
+skipper secret list
+```
+
+### 5. Deploy
+
+```bash
+skipper up --pool <pool>
+skipper logs --tail 100
+```
+
+`skipper up` waits and prints the URL. The first URL can take some minutes (DNS record and certificate). On the first start, n8n creates its tables. This takes a few minutes, or more than 20 minutes if the database is far from the pool. n8n is not ready until it ends.
+
+Wait until n8n is ready. Do not continue to step 6 before this command prints `ALL PASS`:
+
+```bash
+WAIT_SECONDS=2400 ./smoke.sh https://<n8n-host>
+```
+
+The log must show no database error and no certificate error.
+
+### 6. Set the webhook URL
+
+```bash
+printf '%s' 'https://<n8n-host>/' | skipper secret set N8N_WEBHOOK_URL
+skipper up
+```
+
+### 7. Check and sign in
+
+```bash
+./smoke.sh https://<n8n-host>
+```
+
+Open `https://<n8n-host>` and sign in with your email and password.
+
+### Supabase Free plan
+
+Supabase pauses a Free project after a period of low activity, and n8n then loses its database. Resume the project in the Supabase dashboard. The [Supabase documentation](https://supabase.com/docs/guides/platform/free-project-pausing) has the current limits.
+
+### Remove everything
+
+```bash
+skipper down
+```
+
+`skipper down` stops the app. Then delete the Supabase project (**Project settings**, **General**, **Delete project**). The deletion removes the data and cannot be undone. Delete `$HOME/n8n-encryption-key` if you do not need it.
 
 ## Size
 
@@ -84,6 +220,14 @@ On the second start at 768 MiB and 1 GiB we called two webhook workflows, a `Set
 ### On amd64 (CI)
 
 The `blueprints (ubuntu-24.04)` job starts this compose file with PostgreSQL and runs `smoke.sh`. It passed on [pull request 10](https://github.com/multicloud/skipper-library/pull/10). CI does not check memory.
+
+### On a hosted Skipper pool with Supabase
+
+This compose file, unchanged, on a hosted pool (gVisor), with a Supabase Free database in `us-east-1` through the session pooler with TLS verification. The app address was in AWS Hyderabad, India.
+
+- `create database n8n` worked, and n8n used that database.
+- The first start created the tables in more than 20 minutes. `/healthz/readiness` returned 503 until the end.
+- Then `smoke.sh` passed, and the owner account existed.
 
 ## Good to know
 
