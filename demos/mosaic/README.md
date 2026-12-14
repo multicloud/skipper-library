@@ -35,20 +35,20 @@ Skipper probes `/healthz` of the public service. The image has no `HEALTHCHECK` 
 
 The colour comes from `web`, because a preview deploys only the public service.
 
-1. `mctl up -f compose.yaml`. The page is blue and teal. This is release 1.
-2. Change `PALETTE` to `sunset` in `compose.yaml`. Run `mctl up --preview`. The public page stays the same, because a preview has no public URL.
-3. `mctl app promote N` (N is the preview release). The tiles turn red and orange.
-4. `mctl app rollback M` (M is the earlier release). The tiles turn blue and teal again.
+1. `skipper up -f compose.yaml`. The page is blue and teal. This is release 1.
+2. Change `PALETTE` to `sunset` in `compose.yaml`. Run `skipper up --preview`. The public page stays the same, because a preview has no public URL.
+3. `skipper promote N` (N is the preview release). The tiles turn red and orange.
+4. `skipper rollback M` (M is the earlier release). The tiles turn blue and teal again.
 
 ## Per-tile log
 
 Click a tile. `web` asks the renderer for that tile with `log=1`. The pod that answers writes one line, for example `{"msg":"tile logged","tile":7,"pod":"..."}`. Read it with:
 
 ```
-mctl app logs --service renderer
+skipper logs renderer
 ```
 
-`mctl app logs --service pulse` shows the beat lines.
+`skipper logs pulse` shows the beat lines.
 
 ## Limits
 
@@ -82,5 +82,5 @@ Proven locally on one machine (Docker, arm64 host, amd64 cross-build): the Go te
 
 - UNVERIFIED: on Skipper, preview, promote and rollback, and the colour change after each.
 - UNVERIFIED: on Skipper, that the 2 replicas share the calls from `web` (a new connection per call is the design, not a proof).
-- UNVERIFIED: the `pulse` worker on Skipper, and `mctl app logs --service renderer` output.
+- UNVERIFIED: the `pulse` worker on Skipper, and `skipper logs renderer` output.
 - UNVERIFIED: the page in a browser and on a phone. Only the HTML and the API were checked by script.

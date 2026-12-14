@@ -1,5 +1,5 @@
-# To see a release change: edit PALETTE to sunset and run `mctl up --preview`,
-# then `mctl app promote N`, then `mctl app rollback M`.
+# To see a release change: edit PALETTE to sunset and run `skipper up --preview`,
+# then `skipper promote N`, then `skipper rollback M`.
 name: mosaic
 x-skipper:
   public: web

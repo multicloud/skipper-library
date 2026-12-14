@@ -21,9 +21,9 @@
 - Do not add `build:` without `image:`. Do not add `volumes:`.
 
 ## Deploy
-- Run `mctl up --pool <pool>`. Keep the app name short.
+- Run `skipper up --pool <pool>`. Keep the app name short.
 - Run `BASE_URL=https://<host> ./smoke.sh` after the deploy.
 
 ## Secrets
-- Never type a secret value in a file, a command or a chat. Use `mctl secret set`.
+- Never type a secret value in a file, a command or a chat. Use `skipper secret set <NAME>`.
 - This starter needs no secret for the first deploy.

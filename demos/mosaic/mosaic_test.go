@@ -558,7 +558,7 @@ func TestPageHasNoExternalURL(t *testing.T) {
 	if strings.Contains(s, "innerHTML") {
 		t.Error("page uses innerHTML")
 	}
-	for _, need := range []string{`id="mosaic-grid"`, "mctl app logs --service renderer", "textContent"} {
+	for _, need := range []string{`id="mosaic-grid"`, "skipper logs renderer", "textContent"} {
 		if !strings.Contains(s, need) {
 			t.Errorf("page lacks %q", need)
 		}

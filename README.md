@@ -30,7 +30,7 @@ Demos, starters and blueprints for [Skipper](https://multicloud.io): each entry 
 ## Use an entry
 
 1. Pick an entry from the index and read its README.
-2. Deploy its `compose.yaml` with Skipper (`mctl up`, or the `deploy_app` MCP tool).
+2. Deploy its `compose.yaml` with Skipper (`skipper up`, or the `deploy_app` MCP tool).
 3. Run its `smoke.sh` against the public URL.
 
 ## Rules for every entry

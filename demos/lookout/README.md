@@ -17,7 +17,7 @@ If `PROBER_URL` is not set, `web` probes the URLs itself (standalone mode). One 
 
 ## Configure the URLs
 
-Set `PROBE_URLS` on `prober` (in standalone mode: on `web`). Run `mctl up` again to release the change.
+Set `PROBE_URLS` on `prober` (in standalone mode: on `web`). Run `skipper up` again to release the change.
 
 - Comma separated, `http` or `https` only, at most 20. A URL cannot contain a comma.
 - A bad entry or too many entries stop the service at start. The error names the position, not the text.
@@ -44,7 +44,7 @@ The state is in the memory of `prober` (in standalone mode: of `web`). Each URL 
 `prober` writes one line when the state of a URL changes, and one summary line after each round. The first result of a URL is also a change.
 
 ```
-mctl app logs --service prober
+skipper logs prober
 ```
 
 ## Limits
@@ -74,6 +74,6 @@ Proven locally on one machine (Docker, arm64 host, amd64 cross-build): the Go te
 
 - UNVERIFIED: the Skipper compose check, and any deploy on Skipper.
 - UNVERIFIED: on Skipper, that `web` reaches `prober` by name, and that `prober` has outbound access to your URLs.
-- UNVERIFIED: the output of `mctl app logs --service prober` on Skipper.
+- UNVERIFIED: the output of `skipper logs prober` on Skipper.
 - UNVERIFIED: which release restarts the `prober` pod on Skipper. A release that changes only `web` may keep the history.
 - UNVERIFIED: the page in a browser and on a phone. Only the HTML and the API were checked by script.
