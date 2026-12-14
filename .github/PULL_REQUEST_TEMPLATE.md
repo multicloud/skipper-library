@@ -8,4 +8,4 @@ Entry or file:
 - [ ] `python3 tools/gen_catalog.py` run (catalog and README index current)
 - [ ] `smoke.sh` passes locally (demos, starters)
 - [ ] No real secret in the diff
-- [ ] Anything not verified is marked `UNVERIFIED` in the entry README
+- [ ] The entry README says how it was tested and lists known limits

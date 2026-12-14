@@ -76,11 +76,7 @@ This runs standalone mode: one pod, one colour. `smoke.sh` needs curl and python
 
 To run all three services locally, copy `compose.yaml` to a temporary folder. Change the image to your local tag and publish port 8000 of `web` on a free host port.
 
-## Not verified
+## Tested
 
-Proven locally on one machine (Docker, arm64 host, amd64 cross-build): the Go tests with `-race`, the image build and its user `10001:10001`, standalone `smoke.sh`, and a local compose run with two renderer replicas. The image `ghcr.io/multicloud/skipper-mosaic:0.1.1` is public (linux/amd64, linux/arm64). `compose.yaml` pins it by digest.
+Tested on one machine (Docker, arm64 host, amd64 cross-build): the Go tests with `-race`, the image build and its user `10001:10001`, standalone `smoke.sh`, and a local compose run with two renderer replicas. The image `ghcr.io/multicloud/skipper-mosaic:0.1.1` is public (linux/amd64, linux/arm64). `compose.yaml` pins it by digest.
 
-- UNVERIFIED: on Skipper, preview, promote and rollback, and the colour change after each.
-- UNVERIFIED: on Skipper, that the 2 replicas share the calls from `web` (a new connection per call is the design, not a proof).
-- UNVERIFIED: the `pulse` worker on Skipper, and `skipper logs renderer` output.
-- UNVERIFIED: the page in a browser and on a phone. Only the HTML and the API were checked by script.

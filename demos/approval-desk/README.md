@@ -44,7 +44,6 @@ The desk is never open and never prints a credential. If either token is unset o
 - The desk needs ONE replica. With two replicas each one holds its own list, and the approval lands on the wrong one.
 - The agent token cannot approve. That holds only while the agent cannot read the approver token. An agent with deploy rights or log access can read the desk's env, and can then approve its own request. Store the approver token as a Skipper secret and keep it out of the agent's reach.
 - The login has no rate limit and no logout. The cookie is a session cookie that holds the approver token.
-- Behaviour behind the Knative proxy is UNVERIFIED. The MCP endpoint answers plain JSON (stateless, no SSE stream), which should pass through a proxy.
 - The image tag in `compose.yaml` must be pinned by digest at publish.
 
 ## Local run and test

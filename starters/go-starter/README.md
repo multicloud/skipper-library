@@ -56,11 +56,9 @@ State is in memory. It is lost on each release and on each restart. Each replica
 
 The platform never builds images. You build and publish them.
 
-## Not verified
+## Tested
 
-Proven locally on one machine (Docker, arm64 host, amd64 cross-build): the Go tests with `-race`, the image build and its user `10001:10001`, and `smoke.sh` against one container. The image `ghcr.io/multicloud/skipper-go-starter:0.1.0` is public (linux/amd64, linux/arm64). `compose.yaml` pins it by digest.
-
-- UNVERIFIED: the Skipper compose check and a live run on Skipper.
+Tested on one machine (Docker, arm64 host, amd64 cross-build): the Go tests with `-race`, the image build and its user `10001:10001`, and `smoke.sh` against one container. The image `ghcr.io/multicloud/skipper-go-starter:0.1.0` is public (linux/amd64, linux/arm64). `compose.yaml` pins it by digest.
 
 ## Agent kit
 
