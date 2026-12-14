@@ -1,0 +1,42 @@
+# n8n on Skipper, 4 slices (mem_limit 1g, no cpus). Needs a paid subscription.
+#
+# State lives in YOUR external PostgreSQL. Skipper has no volumes, so SQLite
+# would lose all workflows and credentials on each release.
+#
+# Before the first deploy, store these secrets (see README.md):
+#   DB_POSTGRESDB_HOST  DB_POSTGRESDB_USER  DB_POSTGRESDB_PASSWORD  N8N_ENCRYPTION_KEY
+#   N8N_INSTANCE_OWNER_EMAIL  N8N_INSTANCE_OWNER_PASSWORD_HASH
+# The platform injects each stored secret as an env var. Do NOT list them here.
+name: n8n
+services:
+  n8n:
+    image: n8nio/n8n:3.5.6@sha256:9a233a6b05e1265c17b6969e4e8514529981cb2b9711c8b8e3d5be2b6b44eb03
+    user: "1000"
+    mem_limit: 1g
+    ports:
+      - target: 5678
+    # The start fails when a value is missing. Without a stored key n8n makes a
+    # random one, which the next release loses. Without an owner, the first
+    # visitor of the public URL can claim the instance.
+    entrypoint:
+      - sh
+      - -c
+      - |
+        for name in DB_POSTGRESDB_HOST DB_POSTGRESDB_USER DB_POSTGRESDB_PASSWORD \
+            N8N_ENCRYPTION_KEY N8N_INSTANCE_OWNER_EMAIL N8N_INSTANCE_OWNER_PASSWORD_HASH; do
+          if [ -z "$$(printenv "$$name")" ]; then
+            echo "$$name is not set. Store it as a secret, then deploy again." >&2
+            exit 1
+          fi
+        done
+        exec tini -- /docker-entrypoint.sh
+    environment:
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_PORT: "5432"
+      DB_POSTGRESDB_DATABASE: n8n
+      DB_POSTGRESDB_SSL_ENABLED: "true"
+      N8N_INSTANCE_OWNER_MANAGED_BY_ENV: "true"
+      N8N_INSTANCE_OWNER_FIRST_NAME: Instance
+      N8N_INSTANCE_OWNER_LAST_NAME: Owner
+      N8N_PROXY_HOPS: "1"
+      N8N_DIAGNOSTICS_ENABLED: "false"

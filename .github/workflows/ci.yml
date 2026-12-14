@@ -72,8 +72,9 @@ jobs:
           for d in blueprints/*/; do
             dc=(docker compose -f "${d}compose.yaml" -f "${d}compose.local.yaml")
             "${dc[@]}" up -d
-            # the gateway has no health endpoint on the public port: wait until it answers
-            for i in $(seq 1 60); do curl -s -o /dev/null --max-time 2 http://localhost:3000/mcp && break; sleep 1; done
-            KEY=local-test-key bash "${d}smoke.sh" http://localhost:3000 || { "${dc[@]}" logs --tail 50; exit 1; }
+            port="$(jq -r .port "${d}entry.json")"
+            # wait until the public port answers; an entry that needs more waits in its smoke.sh
+            for i in $(seq 1 60); do curl -s -o /dev/null --max-time 2 "http://localhost:$port/" && break; sleep 1; done
+            KEY=local-test-key bash "${d}smoke.sh" "http://localhost:$port" || { "${dc[@]}" logs --tail 50; exit 1; }
             "${dc[@]}" down -v
           done

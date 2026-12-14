@@ -112,6 +112,26 @@
       "public_service": "gateway",
       "port": 3000,
       "path": "blueprints/agentgateway-terraform-mcp"
+    },
+    {
+      "name": "n8n",
+      "kind": "blueprint",
+      "pitch": "n8n workflow automation for your own use, with your external PostgreSQL. 4 slices, needs a paid subscription.",
+      "compose": "blueprints/n8n/compose.yaml",
+      "services": [
+        "n8n"
+      ],
+      "secrets": [
+        "DB_POSTGRESDB_HOST",
+        "DB_POSTGRESDB_USER",
+        "DB_POSTGRESDB_PASSWORD",
+        "N8N_ENCRYPTION_KEY",
+        "N8N_INSTANCE_OWNER_EMAIL",
+        "N8N_INSTANCE_OWNER_PASSWORD_HASH"
+      ],
+      "public_service": "n8n",
+      "port": 5678,
+      "path": "blueprints/n8n"
     }
   ]
 }
