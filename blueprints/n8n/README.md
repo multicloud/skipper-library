@@ -18,12 +18,12 @@ n8n uses the [Sustainable Use License](https://github.com/n8n-io/n8n/blob/master
 2. Store the secrets. Each command asks for the value:
 
    ```bash
-   mctl secret set DB_POSTGRESDB_HOST
-   mctl secret set DB_POSTGRESDB_USER
-   mctl secret set DB_POSTGRESDB_PASSWORD
-   mctl secret set N8N_ENCRYPTION_KEY   # make one with: openssl rand -hex 32
-   mctl secret set N8N_INSTANCE_OWNER_EMAIL
-   mctl secret set N8N_INSTANCE_OWNER_PASSWORD_HASH
+   skipper secret set DB_POSTGRESDB_HOST
+   skipper secret set DB_POSTGRESDB_USER
+   skipper secret set DB_POSTGRESDB_PASSWORD
+   skipper secret set N8N_ENCRYPTION_KEY   # make one with: openssl rand -hex 32
+   skipper secret set N8N_INSTANCE_OWNER_EMAIL
+   skipper secret set N8N_INSTANCE_OWNER_PASSWORD_HASH
    ```
 
    The last value is a bcrypt hash, not the password. This command asks for the password and prints the hash:
@@ -33,13 +33,13 @@ n8n uses the [Sustainable Use License](https://github.com/n8n-io/n8n/blob/master
    ```
 
    Keep a copy of `N8N_ENCRYPTION_KEY`. Without it, stored credentials are lost.
-3. Deploy: `mctl up --pool <pool>`
+3. Deploy: `skipper up --pool <pool>`
 4. Open the URL and sign in with your email and password.
 5. Store the URL for webhooks, then deploy again:
 
    ```bash
-   mctl secret set N8N_WEBHOOK_URL      # https://<n8n-host>/
-   mctl up --pool <pool>
+   skipper secret set N8N_WEBHOOK_URL      # https://<n8n-host>/
+   skipper up --pool <pool>
    ```
 
 6. Check: `./smoke.sh https://<n8n-host>`
