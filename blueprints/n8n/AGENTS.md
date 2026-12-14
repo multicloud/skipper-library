@@ -7,6 +7,7 @@ One n8n instance with state in an external PostgreSQL.
 - n8n costs 4 slices. It needs a paid subscription. Tell the user before you deploy.
 - Read the license section in README.md. Do not deploy n8n as a service for other people.
 - Ask the user to run `skipper secret set <NAME>` for `DB_POSTGRESDB_HOST`, `DB_POSTGRESDB_USER`, `DB_POSTGRESDB_PASSWORD`, `N8N_ENCRYPTION_KEY`, `N8N_INSTANCE_OWNER_EMAIL` and `N8N_INSTANCE_OWNER_PASSWORD_HASH`. README.md shows how the user makes the hash. The user types each value. Never type, print, log or commit a value.
+- After the first deploy, ask the user to run `skipper secret set N8N_WEBHOOK_URL` with the value `https://<n8n-host>/`. Then deploy again. Without this secret, webhook URLs do not use the public address.
 - Never change `N8N_ENCRYPTION_KEY` on a live instance: stored credentials become unreadable.
 - Do not add a database service or a volume to `compose.yaml`.
 - Do not add `cpus:` and do not raise `mem_limit`. Either change needs more slices.

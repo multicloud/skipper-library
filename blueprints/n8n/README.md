@@ -6,7 +6,7 @@
 
 > **The owner account comes from your secrets.** The URL is public, so the start fails without them. No visitor can claim a new instance.
 
-Status: tested with local containers only. NOT RUN on a Skipper pool.
+Status: tested with local containers only. UNVERIFIED on a Skipper pool: not run there.
 
 ## License
 
@@ -82,6 +82,8 @@ On the second start at 768 MiB and 1 GiB we called two webhook workflows, a `Set
 - The static Skipper compose check reports 0 stops and 0 notices. The slice count is 4. A hosted deploy also shows a notice for the image size.
 
 ### Not verified
+
+Each item in this list is `UNVERIFIED`.
 
 - Any run on a Skipper pool, and any run under gVisor.
 - amd64 (CI runs it on a pull request).
