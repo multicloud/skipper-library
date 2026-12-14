@@ -1,0 +1,21 @@
+# n8n (agent guide)
+
+One n8n instance with state in an external PostgreSQL.
+
+## Rules
+
+- n8n costs 4 slices. It needs a paid subscription. Tell the user before you deploy.
+- Read the license section in README.md. Do not deploy n8n as a service for other people.
+- Ask the user to run `mctl secret set <NAME>` for `DB_POSTGRESDB_HOST`, `DB_POSTGRESDB_USER`, `DB_POSTGRESDB_PASSWORD`, `N8N_ENCRYPTION_KEY`, `N8N_INSTANCE_OWNER_EMAIL` and `N8N_INSTANCE_OWNER_PASSWORD_HASH`. README.md shows how the user makes the hash. The user types each value. Never type, print, log or commit a value.
+- Never change `N8N_ENCRYPTION_KEY` on a live instance: stored credentials become unreadable.
+- Do not add a database service or a volume to `compose.yaml`.
+- Do not add `cpus:` and do not raise `mem_limit`. Either change needs more slices.
+- Check with `./smoke.sh https://<n8n-host>`.
+
+## CLAUDE.md snippet
+
+```markdown
+## n8n
+- n8n at https://<n8n-host>, deployed with Skipper (4 slices, state in external PostgreSQL).
+- Secrets are set by the user with `mctl secret set`. Never type or print them.
+```

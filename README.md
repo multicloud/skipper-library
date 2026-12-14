@@ -14,6 +14,7 @@ Demos, starters and blueprints for [Skipper](https://multicloud.io): each entry 
 | [fastapi-starter](starters/fastapi-starter/) | starter | A small FastAPI service with a health check and in-memory CRUD, ready to deploy. | none |
 | [go-starter](starters/go-starter/) | starter | A small Go standard library service with a health check and in-memory CRUD, ready to deploy. | none |
 | [agentgateway-terraform-mcp](blueprints/agentgateway-terraform-mcp/) | blueprint | A public, API-key protected MCP endpoint for Terraform registry lookups. agentgateway fronts a private HashiCorp Terraform MCP server. | MCP_API_KEY |
+| [n8n](blueprints/n8n/) | blueprint | n8n workflow automation for your own use, with your external PostgreSQL. 4 slices, needs a paid subscription. | DB_POSTGRESDB_HOST, DB_POSTGRESDB_USER, DB_POSTGRESDB_PASSWORD, N8N_ENCRYPTION_KEY, N8N_INSTANCE_OWNER_EMAIL, N8N_INSTANCE_OWNER_PASSWORD_HASH |
 <!-- index:end -->
 
 `catalog.json` has the same list for tools and agents.
@@ -35,7 +36,7 @@ Demos, starters and blueprints for [Skipper](https://multicloud.io): each entry 
 ## Rules for every entry
 
 - One public service and one HTTP port. Images are public, multi-arch (amd64, arm64) and run as a numeric non-zero `USER`.
-- No database image, no named volume, no `build:`-only service. The first deploy needs no secret, except an entry that says otherwise (approval-desk, mcp-toolbox and agentgateway-terraform-mcp need stored secrets first).
+- No database image, no named volume, no `build:`-only service. The first deploy needs no secret, except an entry that says otherwise (approval-desk, mcp-toolbox, agentgateway-terraform-mcp and n8n need stored secrets first).
 - A secret reaches the container as an environment variable of its name. Do not list it under `environment:`.
 - `smoke.sh` in each entry checks the running container. CI builds both platforms and runs it. CI pushes nothing.
 
