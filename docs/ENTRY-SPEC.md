@@ -17,7 +17,7 @@ Every entry lives in `demos/<name>/`, `starters/<name>/` or `blueprints/<name>/`
 
 ## Slices and location
 
-`slices` is the size of the app on the shared hosted pool. Count every service and every copy (`deploy.replicas`, `x-skipper.scale`). One slice is 256 MB of memory and 25 cpu-units. A copy takes the larger of its memory need and its CPU need, rounded up. A service with no memory limit gets 256 MB on the shared hosted pool, so it is 1 slice. Change `slices` in the same pull request when you change `compose.yaml`.
+`slices` is the size of the app on the shared hosted pool. Count every service and every copy (`deploy.replicas`, `x-skipper.scale`). One slice is 256 MB of memory and 25 cpu-units. A copy takes the larger of its memory need and its CPU need, rounded up. A service with no memory limit gets 256 MB on the shared hosted pool, so a copy without `cpus` is 1 slice. With `x-skipper.scale`, count the maximum. Change `slices` in the same pull request when you change `compose.yaml`.
 
 `location_near` says what the app must run near. Give a short text only when the app talks all the time to something outside the app that has a fixed place, for example an external database. Otherwise use `null`. The person who deploys the app then sets `x-skipper.location` to a location near that thing. Do not set a location in the entry, because the author does not know the place.
 

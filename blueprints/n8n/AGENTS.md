@@ -10,6 +10,7 @@ One n8n instance with state in an external PostgreSQL.
 - After the first deploy, ask the user to run `skipper secret set N8N_WEBHOOK_URL` with the value `https://<n8n-host>/`. Then deploy again. Without this secret, webhook URLs do not use the public address.
 - Never change `N8N_ENCRYPTION_KEY` on a live instance: stored credentials become unreadable.
 - Do not add a database service or a volume to `compose.yaml`.
+- On the shared hosted pool, ask the user where the database is. Then set `x-skipper.location` to a location near it.
 - Do not add `cpus:` and do not raise `mem_limit`. Either change needs more slices.
 - Check with `./smoke.sh https://<n8n-host>`.
 
