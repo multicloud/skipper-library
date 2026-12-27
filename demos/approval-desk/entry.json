@@ -3,6 +3,8 @@
   "kind": "demo",
   "pitch": "Your coding agent asks you for approval before a risky action. You approve on your phone.",
   "compose": "compose.yaml",
+  "slices": 1,
+  "location_near": null,
   "services": ["desk"],
   "secrets": ["DESK_AGENT_TOKEN", "DESK_APPROVER_TOKEN"],
   "ci_env": {"DESK_AGENT_TOKEN": "ci-agent-token", "DESK_APPROVER_TOKEN": "ci-approver-token"},

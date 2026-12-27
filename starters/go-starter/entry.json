@@ -3,6 +3,8 @@
   "kind": "starter",
   "pitch": "A small Go standard library service with a health check and in-memory CRUD, ready to deploy.",
   "compose": "compose.yaml",
+  "slices": 1,
+  "location_near": null,
   "services": ["api"],
   "secrets": [],
   "public_service": "api",
