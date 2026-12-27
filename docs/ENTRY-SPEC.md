@@ -26,7 +26,7 @@ Every entry lives in `demos/<name>/`, `starters/<name>/` or `blueprints/<name>/`
 1. One public service and one HTTP port per entry.
 2. Images are public and multi-arch (amd64, arm64). Our images run with a numeric `USER` that is not 0. Pin by digest after publish.
 3. No `build:`-only service, no database image, no named volume, no `configs`.
-4. A stored secret reaches every container as an environment variable of its name. Do not list it under `environment:`. Reference it as `$$NAME` inside `command` or config.
+4. A stored secret reaches a container as an environment variable of its name. Do not list it under `environment:`. With no `secrets:` list in the file, every service gets every secret. An entry with more than one service names each secret under `secrets:` of the service that needs it, and in the top-level `secrets:`; then each service gets only its own. Reference it as `$$NAME` inside `command` or config.
 5. Local `docker compose` turns `$$NAME` into the text `$NAME`. A local run therefore does not prove the stored-secret path on Skipper.
 6. Choose a short app name. A deleted public host name does not return on the same pool.
 7. State how you tested it and the known limits. Do not pad the README with untested edge cases.
