@@ -21,7 +21,7 @@ Status: the files are checked against upstream source and the Skipper compose ch
 2. Deploy: `skipper up --pool <pool>`
 3. Check: `KEY=<key> ./smoke.sh https://<gateway-host>`
 
-`compose.yaml` has no `environment:` entry for `MCP_API_KEY`. The platform injects every stored secret into every container as an env var of that name. The gateway config says `$$MCP_API_KEY` (compose escape for `$`); agentgateway expands `$MCP_API_KEY` from its own environment when it reads the config.
+`compose.yaml` has no `environment:` entry for `MCP_API_KEY`. The `secrets:` list of `gateway` gives the stored secret to that service only, as an env var of that name. `terraform` does not get it. The gateway config says `$$MCP_API_KEY` (compose escape for `$`); agentgateway expands `$MCP_API_KEY` from its own environment when it reads the config.
 
 ## Connect an agent
 

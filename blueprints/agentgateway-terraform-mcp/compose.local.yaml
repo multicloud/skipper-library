@@ -5,11 +5,13 @@
 # Local `docker compose` turns `$$MCP_API_KEY` in compose.yaml into the literal
 # text `$MCP_API_KEY`, which agentgateway then expands from ITS OWN environment.
 # On Skipper the stored secret MCP_API_KEY is injected as that variable. Here
-# this override supplies it instead.
+# this override supplies it instead, and removes the `secrets:` list (local
+# compose stops when the variable is not set on your machine).
 #
 # A local run therefore does not prove the stored-secret path on Skipper.
 services:
   gateway:
+    secrets: !reset []
     environment:
       MCP_API_KEY: local-test-key
     ports: !override

@@ -1,8 +1,8 @@
 # Public MCP gateway (agentgateway) in front of a private Terraform MCP server.
 #
 # Before the first deploy run:  skipper secret set MCP_API_KEY
-# The platform injects the stored secret into every container as the env var
-# MCP_API_KEY. This file must NOT define it under `environment:`.
+# The `secrets:` line of `gateway` gives the stored secret to that service only,
+# as the env var MCP_API_KEY. `terraform` does not get it.
 #
 # `$$MCP_API_KEY` is an escaped `$`. The container receives the text
 # `$MCP_API_KEY`, and agentgateway expands it from its own environment when it
@@ -16,6 +16,8 @@ services:
     image: ghcr.io/agentgateway/agentgateway:v1.8.1@sha256:d6298255637ec9712b02287d7eb097dc419dd2093b0946567714b51838b9b695
     ports:
       - target: 3000
+    secrets:
+      - MCP_API_KEY
     # The image entrypoint is /app/agentgateway; `command` only adds arguments.
     command:
       - --config
@@ -44,3 +46,6 @@ services:
       - "8080"
       - --toolsets
       - registry
+secrets:
+  MCP_API_KEY:
+    environment: MCP_API_KEY

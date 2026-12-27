@@ -13,7 +13,7 @@ This project has a Terraform registry MCP server behind an API-key gateway.
 
 - Create or rotate the key only with `skipper secret set MCP_API_KEY`. Ask the user to run it. The user types the value.
 - Set the secret BEFORE the first `skipper up`.
-- Do not add `MCP_API_KEY` to `compose.yaml` under `environment:`. The platform injects it.
+- Do not add `MCP_API_KEY` to `compose.yaml` under `environment:`. The `secrets:` list of `gateway` injects it. Do not add it to `terraform`.
 - Do not add `ports` to the `terraform` service. It stays private.
 - Keep `mode: strict` in the apiKey policy. The upstream default `optional` lets requests without a key through.
 - Use `$$MCP_API_KEY` (double `$`) in `compose.yaml` and `$MCP_API_KEY` in `config.yaml`.
