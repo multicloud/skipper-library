@@ -3,6 +3,8 @@
   "kind": "demo",
   "pitch": "A status page that probes your URLs. A private prober checks them and the public page shows up or down.",
   "compose": "compose.yaml",
+  "slices": 2,
+  "location_near": null,
   "services": ["web", "prober"],
   "secrets": [],
   "public_service": "web",

@@ -68,7 +68,7 @@ export MULTICLOUD_ORG=<org-id>
 ### 1. Create the Supabase project
 
 1. Open the [Supabase dashboard](https://supabase.com/dashboard) and create a project, for example `n8n`.
-2. Choose a region near your pool.
+2. Choose a region near your pool. On the shared hosted pool, do it the other way: choose the database region first, then set `x-skipper.location` in `compose.yaml` to a [location](https://multicloud.io/docs/region-groups) near it.
 3. Set a database password and save it in your password manager.
 
 n8n does not use the Supabase Data API. You can turn it off.

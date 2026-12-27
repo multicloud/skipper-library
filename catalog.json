@@ -6,6 +6,8 @@
       "kind": "demo",
       "pitch": "Your coding agent asks you for approval before a risky action. You approve on your phone.",
       "compose": "demos/approval-desk/compose.yaml",
+      "slices": 1,
+      "location_near": null,
       "services": [
         "desk"
       ],
@@ -26,6 +28,8 @@
       "kind": "demo",
       "pitch": "A status page that probes your URLs. A private prober checks them and the public page shows up or down.",
       "compose": "demos/lookout/compose.yaml",
+      "slices": 2,
+      "location_near": null,
       "services": [
         "web",
         "prober"
@@ -43,6 +47,8 @@
       "kind": "demo",
       "pitch": "A remote MCP server that your agent deploys for itself, with streamed progress.",
       "compose": "demos/mcp-toolbox/compose.yaml",
+      "slices": 1,
+      "location_near": null,
       "services": [
         "toolbox"
       ],
@@ -61,6 +67,8 @@
       "kind": "demo",
       "pitch": "A page of live tiles, coloured by the pod that drew each. Change the release and watch the colours change.",
       "compose": "demos/mosaic/compose.yaml",
+      "slices": 4,
+      "location_near": null,
       "services": [
         "web",
         "renderer",
@@ -76,6 +84,8 @@
       "kind": "starter",
       "pitch": "A small FastAPI service with a health check and in-memory CRUD, ready to deploy.",
       "compose": "starters/fastapi-starter/compose.yaml",
+      "slices": 1,
+      "location_near": null,
       "services": [
         "api"
       ],
@@ -89,6 +99,8 @@
       "kind": "starter",
       "pitch": "A small Go standard library service with a health check and in-memory CRUD, ready to deploy.",
       "compose": "starters/go-starter/compose.yaml",
+      "slices": 1,
+      "location_near": null,
       "services": [
         "api"
       ],
@@ -102,6 +114,8 @@
       "kind": "blueprint",
       "pitch": "A public, API-key protected MCP endpoint for Terraform registry lookups. agentgateway fronts a private HashiCorp Terraform MCP server.",
       "compose": "blueprints/agentgateway-terraform-mcp/compose.yaml",
+      "slices": 2,
+      "location_near": null,
       "services": [
         "gateway",
         "terraform"
@@ -116,8 +130,10 @@
     {
       "name": "n8n",
       "kind": "blueprint",
-      "pitch": "n8n workflow automation for your own use, with your external PostgreSQL. 4 slices, needs a paid subscription.",
+      "pitch": "n8n workflow automation for your own use, with your external PostgreSQL. Needs a paid subscription.",
       "compose": "blueprints/n8n/compose.yaml",
+      "slices": 4,
+      "location_near": "your PostgreSQL database",
       "services": [
         "n8n"
       ],
